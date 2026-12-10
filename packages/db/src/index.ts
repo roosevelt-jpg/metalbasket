@@ -20,6 +20,8 @@ if (process.env.NODE_ENV !== "production") {
 
 export { PrismaClient };
 export type { Role } from "@prisma/client";
+export { loadDashboard, loadOneAccount } from "./dashboard.js";
+export type { DashboardAccount } from "./dashboard.js";
 export {
   USDT_TRC20_CONTRACT,
   applyCheckoutCompleted,
