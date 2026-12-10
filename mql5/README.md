@@ -4,10 +4,11 @@
 MQL5/Experts/MetalBasket/MetalLink.mq5
 MQL5/Experts/MetalBasket/MetalBasket.mq5
 MQL5/Include/MetalBasket/{Hmac,Json,LinkStore,LinkHttp,Types,HardLimits,Config,SymbolResolver,MetalContext,
-  AccountGuard,ExposureCap,Calendar,Risk,Signals,Execution}.mqh
+  AccountGuard,ExposureCap,Calendar,Risk,Signals,Execution,RemoteConfig,License,Telemetry,Dashboard}.mqh
 presets/   .set files for gold / silver / both profiles
-sim/       Node protocol + core + guard unit tests
+sim/       Node protocol + core + guard + remote unit tests
 ```
+
 
 
 Copy the `MQL5` folder into a MetaTrader 5 data folder (or open this tree in MetaEditor). Allow the ingest URL under **Tools → Options → Expert Advisors → Allow WebRequest**.

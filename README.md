@@ -21,7 +21,7 @@ pnpm test
 
 Web: `http://127.0.0.1:3000`. Ingest: `http://127.0.0.1:4000/healthz`. Web health: `http://127.0.0.1:3000/api/healthz`.
 
-Security and ops: `docs/SECURITY_CHECKLIST.md`, `docs/OPERATIONS.md`. Launch prep: `docs/LAUNCH_GATE.md`, `docs/FORWARD_TEST.md`, `docs/LEGAL_REVIEW.md`. MetalLink EA: `mql5/` and `docs/METALLINK.md`. Database dumps: `./scripts/backup-db.sh`. PITR check: `./scripts/check-postgres-pitr.sh`.
+Security and ops: `docs/SECURITY_CHECKLIST.md`, `docs/OPERATIONS.md`. Launch prep: `docs/LAUNCH_GATE.md`, `docs/FORWARD_TEST.md`, `docs/LEGAL_REVIEW.md`. EA tree: `mql5/` (`docs/METALLINK.md`, `docs/METALBASKET_CORE.md`, `docs/METALBASKET_GUARDS.md`, `docs/METALBASKET_REMOTE.md`, `docs/BACKEND_DOWN.md`). Database dumps: `./scripts/backup-db.sh`. PITR check: `./scripts/check-postgres-pitr.sh`.
 
 ## Sample data
 

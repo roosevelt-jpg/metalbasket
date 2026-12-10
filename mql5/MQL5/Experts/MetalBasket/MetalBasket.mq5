@@ -1,13 +1,12 @@
 //+------------------------------------------------------------------+
-//| MetalBasket.mq5 — multi-metal core (Session 10)                  |
-//| Symbol resolution, presets, per-metal state machines.            |
-//| Trade execution / guards land in sessions 11–12.                 |
-//| Never reads or sends MT5 passwords.                              |
+//| MetalBasket.mq5 — multi-metal EA (Sessions 10–12)                |
+//| Contexts, guards, remote config, lease, telemetry, dashboard.    |
+//| Never reads or sends MT5 passwords. No network trade opens.      |
 //+------------------------------------------------------------------+
 #property copyright "MetalBasket"
 #property version   "2.0.0"
 #property strict
-#property description "MetalBasket core. Gold and silver contexts. No network trade commands."
+#property description "MetalBasket. Gold and silver. Local risk only. No MT5 passwords."
 
 #include <MetalBasket/Types.mqh>
 #include <MetalBasket/HardLimits.mqh>
@@ -20,8 +19,13 @@
 #include <MetalBasket/Risk.mqh>
 #include <MetalBasket/Signals.mqh>
 #include <MetalBasket/Execution.mqh>
+#include <MetalBasket/RemoteConfig.mqh>
+#include <MetalBasket/License.mqh>
+#include <MetalBasket/Telemetry.mqh>
+#include <MetalBasket/Dashboard.mqh>
 #include <MetalBasket/LinkStore.mqh>
 #include <MetalBasket/Json.mqh>
+#include <MetalBasket/Hmac.mqh>
 
 input long   MagicBase            = 920001;
 input string Profile              = "conservative"; // conservative|balanced|aggressive
@@ -42,13 +46,22 @@ input int    FridayFlatMinutes = 30;
 input bool   CloseBeforeWeekend = true;
 input ENUM_MB_CORR_MODE CorrelationMode = MB_CORR_SAME_DIRECTION_FULL;
 input ENUM_MB_METAL PriorityMetal = MB_METAL_XAU;
+input bool   AllowRemoteStop = false;
 
 MbMetalContext g_gold;
 MbMetalContext g_silver;
 MbAccountPreset g_account;
 MbAccountGuard g_guard;
 MbCalendarConfig g_calendar;
+MbLicense g_license;
+string g_device_secret = "";
+string g_device_id = "";
+int g_settings_version = 0;
+string g_used_nonces = "";
+string g_link_status = "OFFLINE";
+datetime g_last_inbox_at = 0;
 string g_init_error = "";
+int g_event_seq = 0;
 
 int OnInit()
 {
@@ -111,15 +124,25 @@ int OnInit()
    g_calendar.RolloverExcludeMinutes = RolloverExcludeMinutes;
    g_calendar.FridayFlatMinutes = FridayFlatMinutes;
    g_calendar.CloseBeforeWeekend = CloseBeforeWeekend;
+   MbLicenseInit(g_license);
+
+   string did, dsec;
+   if(MbLoadDevice(login, did, dsec))
+   {
+      g_device_id = did;
+      g_device_secret = dsec;
+   }
 
    Print("MetalBasket ready. Gold=", g_gold.symbol, " state=", MbStateName(g_gold.state),
          " Silver=", g_silver.symbol, " state=", MbStateName(g_silver.state),
          " Profile=", Profile, " Guard=", MbGuardName(g_guard.state),
          " EntryMode=", (EntryMode == MB_ENTRY_INTRABAR ? "INTRABAR" : "BAR_CLOSE"),
-         " Confidence=", (ConfidenceSizing == MB_CONFIDENCE_ON ? "ON" : "OFF"));
+         " Confidence=", (ConfidenceSizing == MB_CONFIDENCE_ON ? "ON" : "OFF"),
+         " AllowRemoteStop=", AllowRemoteStop);
 
    EventSetMillisecondTimer(250);
    WriteStateSnapshot();
+   RefreshDashboard();
    return INIT_SUCCEEDED;
 }
 
@@ -130,19 +153,22 @@ void OnDeinit(const int reason)
 
 void OnTimer()
 {
+   ProcessInbox();
+
    const double equity = AccountInfoDouble(ACCOUNT_EQUITY);
    const double marginLevel = AccountInfoDouble(ACCOUNT_MARGIN_LEVEL);
    const double margin = AccountInfoDouble(ACCOUNT_MARGIN);
    const double marginUsage = (equity > 0 && margin > 0) ? (100.0 * margin / equity) : 0;
-   // Bot daily PnL is filled from basket accounting in a later pass; 0 keeps guard OK in core boot.
    MbGuardEvaluate(g_guard, g_account, equity, 0.0, marginLevel, marginUsage, TimeCurrent());
+
+   const bool tester = (bool)MQLInfoInteger(MQL_TESTER);
+   const bool leaseOk = MbLicenseAllowsEntries(g_license, TimeCurrent(), tester);
 
    string calReason;
    bool closeOpen = false;
    const bool sessionOk = MbSessionAllowsEntries(TimeGMT(), 0, g_calendar, calReason, closeOpen);
    if(!sessionOk && closeOpen)
    {
-      // Weekend flat: request exits; actual closes land with Execution in a later hardening pass.
       string err;
       if(MbIsBasketActive(g_gold)) MbTransition(g_gold, MB_STATE_EXITING, TimeCurrent(), err);
       if(MbIsBasketActive(g_silver)) MbTransition(g_silver, MB_STATE_EXITING, TimeCurrent(), err);
@@ -154,19 +180,26 @@ void OnTimer()
       if(MbIsBasketActive(g_silver)) MbTransition(g_silver, MB_STATE_EXITING, TimeCurrent(), err);
    }
 
-   // Entry path is gated by sessionOk + guard + caps; OrderSend stays local-only (no network trade cmds).
    if(!sessionOk && g_gold.enabled && g_gold.state == MB_STATE_IDLE)
       g_gold.blockReason = calReason;
    if(!sessionOk && g_silver.enabled && g_silver.state == MB_STATE_IDLE)
       g_silver.blockReason = calReason;
-   if(sessionOk)
+   if(!leaseOk)
    {
-      if(g_gold.blockReason == "WEEKEND_FLAT" || g_gold.blockReason == "ROLLOVER" || g_gold.blockReason == "NEWS_BLACKOUT")
+      if(g_gold.state == MB_STATE_IDLE) g_gold.blockReason = g_license.reason;
+      if(g_silver.state == MB_STATE_IDLE) g_silver.blockReason = g_license.reason;
+   }
+   if(sessionOk && leaseOk)
+   {
+      if(g_gold.blockReason == "WEEKEND_FLAT" || g_gold.blockReason == "ROLLOVER" || g_gold.blockReason == "NEWS_BLACKOUT" ||
+         g_gold.blockReason == "LICENSE_EXPIRED" || g_gold.blockReason == "LICENSE_MISSING")
          g_gold.blockReason = "";
-      if(g_silver.blockReason == "WEEKEND_FLAT" || g_silver.blockReason == "ROLLOVER" || g_silver.blockReason == "NEWS_BLACKOUT")
+      if(g_silver.blockReason == "WEEKEND_FLAT" || g_silver.blockReason == "ROLLOVER" || g_silver.blockReason == "NEWS_BLACKOUT" ||
+         g_silver.blockReason == "LICENSE_EXPIRED" || g_silver.blockReason == "LICENSE_MISSING")
          g_silver.blockReason = "";
    }
-   // PriorityMetal / CorrelationMode / ConfidenceSizing / EntryMode are consulted when signal+size run.
+
+   UpdateLinkStatus();
 
    if(g_gold.enabled && g_gold.state == MB_STATE_COOLDOWN && TimeCurrent() >= g_gold.cooldownUntil)
    {
@@ -179,6 +212,93 @@ void OnTimer()
       MbTransition(g_silver, MB_STATE_IDLE, TimeCurrent(), error);
    }
    WriteStateSnapshot();
+   RefreshDashboard();
+}
+
+void ProcessInbox()
+{
+   const long login = AccountInfoInteger(ACCOUNT_LOGIN);
+   const string inbox = MbReadTextFile(MbInboxFilePath(login, MagicBase));
+   if(inbox == "")
+      return;
+   g_last_inbox_at = TimeCurrent();
+   if(g_device_secret == "")
+      return;
+   if(!MbVerifyEnvelopeSignature(g_device_secret, inbox))
+   {
+      Print("MetalBasket: inbox BAD_SIGNATURE — ignored");
+      g_event_seq++;
+      MbTelemetryAppendEvent(login, MagicBase, "rej-sig-" + IntegerToString(g_event_seq), g_event_seq,
+                             "SETTINGS_REJECTED", TimeToString(TimeGMT(), TIME_DATE|TIME_SECONDS),
+                             "{\"reason\":\"BAD_SIGNATURE\"}");
+      return;
+   }
+
+   MbRunState rs;
+   MbParseRunState(inbox, rs);
+   g_gold.paused = rs.fleetPaused || rs.accountPaused || rs.goldPaused;
+   g_silver.paused = rs.fleetPaused || rs.accountPaused || rs.silverPaused;
+
+   const string leaseIso = MbJsonGetString(inbox, "expiresAt");
+   if(leaseIso != "")
+      MbLicenseApply(g_license, MbParseIsoRough(leaseIso), (bool)MQLInfoInteger(MQL_TESTER));
+
+   MbRemoteSettings settings;
+   MbRemoteApplyResult applied = MbParseSettings(inbox, settings, g_settings_version);
+   if(applied.reason == "REPLAY_VERSION")
+   {
+      Print("MetalBasket: settings REPLAY_VERSION");
+   }
+   else if(applied.ok)
+   {
+      g_settings_version = settings.version;
+      Print("MetalBasket: settings applied version ", g_settings_version);
+   }
+
+   // Command nonce gate (STOP_BASKET)
+   MbRemoteCommand cmd;
+   ZeroMemory(cmd);
+   cmd.nonce = MbJsonGetString(inbox, "nonce");
+   cmd.type = MbJsonGetString(inbox, "type");
+   cmd.scope = MbJsonGetString(inbox, "scope");
+   cmd.present = (cmd.type != "");
+   const string expIso = MbJsonGetString(inbox, "expiresAt");
+   // command expiresAt may collide with lease key — require command block presence
+   if(StringFind(inbox, "\"command\"") >= 0 && cmd.nonce != "")
+   {
+      cmd.expiresAt = MbParseIsoRough(expIso);
+      MbRemoteApplyResult stop = MbApplyRemoteStop(cmd, AllowRemoteStop, TimeCurrent(), g_used_nonces);
+      if(!stop.ok)
+         Print("MetalBasket: command ", stop.reason);
+      else if(cmd.type == "STOP_BASKET")
+      {
+         string err;
+         if(cmd.scope == "XAU" || cmd.scope == "ALL")
+            if(MbIsBasketActive(g_gold)) MbTransition(g_gold, MB_STATE_EXITING, TimeCurrent(), err);
+         if(cmd.scope == "XAG" || cmd.scope == "ALL")
+            if(MbIsBasketActive(g_silver)) MbTransition(g_silver, MB_STATE_EXITING, TimeCurrent(), err);
+      }
+   }
+}
+
+void UpdateLinkStatus()
+{
+   if(g_last_inbox_at <= 0)
+   {
+      g_link_status = "OFFLINE";
+      return;
+   }
+   const int age = (int)(TimeCurrent() - g_last_inbox_at);
+   if(age <= 30) g_link_status = "ONLINE";
+   else if(age <= 300) g_link_status = "STALE";
+   else g_link_status = "OFFLINE";
+}
+
+void RefreshDashboard()
+{
+   const string text = MbDashboardRender(g_gold, g_silver, g_guard, g_license, g_link_status,
+                                         AccountInfoDouble(ACCOUNT_EQUITY), 0.0, 0.0);
+   MbDashboardShow(text);
 }
 
 void OnTick()
