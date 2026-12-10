@@ -27,5 +27,5 @@ Tick only with evidence. `HOSTED_PLAN_ENABLED` stays false.
 
 ## Remaining out of scope
 
-- Session 20 host-agent is sim-only here; real Windows Packer/host, hosted UI/billing (21), and hardening (22) still open; `HOSTED_PLAN_ENABLED` stays false.
+- Sessions 19–21 hosted scaffolding is flag-gated with no password UI; real Windows Packer/host and session 22 hardening still open; `HOSTED_PLAN_ENABLED` stays false.
 - Managed Postgres PITR must be switched on in the production provider before launch; local archive_mode may stay off.

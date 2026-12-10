@@ -9,7 +9,7 @@ export default async function AdminOverviewPage() {
   const session = await auth();
   if (!session?.user) redirect("/login");
   const now = new Date();
-  const [users, verified, pending, paired, live, halted, statuses, audits, fleet, sample] = await Promise.all([
+  const [users, verified, pending, paired, live, halted, statuses, audits, fleet, sample, hostingSubs] = await Promise.all([
     prisma.user.count(),
     prisma.tradingAccount.count({ where: { referralStatus: "VERIFIED" } }),
     prisma.tradingAccount.count({ where: { referralStatus: "PENDING" } }),
@@ -20,7 +20,12 @@ export default async function AdminOverviewPage() {
     prisma.auditLog.findMany({ orderBy: { createdAt: "desc" }, take: 10, include: { actor: { select: { email: true } } } }),
     prisma.fleetControl.findUnique({ where: { id: "singleton" }, include: { setBy: { select: { email: true } } } }),
     prisma.accountStatus.count({ where: { sampleData: true } }),
+    prisma.hostingSubscription.findMany({ select: { status: true, priceUsd: true } }),
   ]);
+  const hostingMrr = hostingSubs
+    .filter((sub) => sub.status === "ACTIVE" || sub.status === "GRACE" || sub.status === "PAST_DUE")
+    .reduce((sum, sub) => sum + Number(sub.priceUsd), 0);
+  const hostingGrace = hostingSubs.filter((sub) => sub.status === "GRACE").length;
   const links = statuses.map((row) => linkState(row.lastSeenAt, now));
   const online = links.filter((link) => link === "ONLINE").length;
   const stale = links.filter((link) => link === "STALE").length;
@@ -56,6 +61,8 @@ export default async function AdminOverviewPage() {
         <StatCard label="Live accounts" value={String(live)} />
         <StatCard label="Halted or Recovery" value={String(halted)} />
         <StatCard label="Stale / Offline" value={`${stale} / ${offline}`} />
+        <StatCard label="Hosting MRR (scaffold)" value={`$${hostingMrr.toFixed(0)}`} />
+        <StatCard label="Hosting grace" value={String(hostingGrace)} />
       </div>
       <h2 className="mt-6 font-semibold">Recent audit</h2>
       <ul className="mt-2 space-y-2 text-sm">

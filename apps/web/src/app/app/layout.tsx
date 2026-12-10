@@ -12,6 +12,7 @@ const items = [
   { href: "/app/history", label: "History" },
   { href: "/app/performance", label: "Performance" },
   { href: "/app/setup/guide", label: "Setup" },
+  { href: "/app/billing", label: "Billing" },
 ];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {

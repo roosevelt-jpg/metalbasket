@@ -1,5 +1,6 @@
 import { auth } from "@/auth";
-import { loadOneAccount } from "@metalbasket/db";
+import { DeviceHostedPanel } from "@/components/hosted/device-hosted-panel";
+import { loadHostedStatus, loadOneAccount, prisma } from "@metalbasket/db";
 import { LinkHealth, StateBadge } from "@metalbasket/ui";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -17,6 +18,8 @@ export default async function AccountDetailPage({
   const { tab = "live" } = await searchParams;
   const account = await loadOneAccount({ userId: session.user.id, role: session.user.role }, id);
   if (!account) notFound();
+  const row = await prisma.tradingAccount.findUnique({ where: { id: account.id } });
+  const hosted = tab === "device" ? await loadHostedStatus(account.id) : null;
   const tabs = ["live", "history", "settings", "device"] as const;
   return (
     <main className="px-4 py-6">
@@ -39,6 +42,20 @@ export default async function AccountDetailPage({
         <section className="mt-6 text-sm">
           <p>Link {account.linkVersion ?? "—"} · terminal {account.terminalBuild ?? "—"}</p>
           <p className="mt-2">{account.paired ? "Paired" : "Not paired"}</p>
+          {hosted ? (
+            <DeviceHostedPanel
+              accountId={account.id}
+              plan={row?.plan ?? "SELF_INSTALL"}
+              hostedPlanEnabled={hosted.hostedPlanEnabled}
+              credentialStored={hosted.credentialStored}
+              instanceStatus={hosted.instance?.status ?? null}
+              hostRegion={hosted.instance?.host?.region ?? null}
+              brokerPingMs={hosted.instance?.host?.brokerPingMs ?? null}
+              uptimeStartedAt={hosted.instance?.startedAt ?? null}
+              lastRestartReason={hosted.instance?.lastRestartReason ?? null}
+              subscription={hosted.subscription}
+            />
+          ) : null}
         </section>
       ) : tab === "history" ? (
         <p className="mt-6 text-sm"><Link href={`/app/history?account=${account.id}`}>Open basket history</Link></p>

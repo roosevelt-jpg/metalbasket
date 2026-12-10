@@ -64,3 +64,17 @@ export {
   storeHostedCredential,
   touchHostedCredentialUsed,
 } from "./hosted.js";
+export {
+  applyHostingCheckoutCompleted,
+  applyHostingSafeStop,
+  cancelHostingSubscription,
+  chooseRunPlan,
+  connectHostedAccount,
+  disconnectHostedAccount,
+  enterHostingGrace,
+  ensureHostingSubscription,
+  extendHostingGrace,
+  issueUsdtHostingInvoice,
+  listHostsForAdmin,
+  loadHostedStatus,
+} from "./hosting.js";

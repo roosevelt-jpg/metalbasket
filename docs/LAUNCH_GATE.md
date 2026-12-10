@@ -14,7 +14,7 @@ All items must be ticked before the first **live** user. Demo testing is allowed
 | Stripe account approved for this product | Open | Test-mode only today; live keys never in repo |
 | Security checklist (session 17) | Done for platform | `docs/SECURITY_CHECKLIST.md` |
 | Ingest load test p95 under 200 ms | Done (simulated) | `apps/ingest/src/load.test.ts` |
-| Hosted plan | Explicitly off | `HOSTED_PLAN_ENABLED=false`; sessions 19–20 scaffolding (`docs/HOSTED_ORCHESTRATOR.md`, `docs/HOST_AGENT.md`); real Windows host + 21–22 open |
+| Hosted plan | Explicitly off | `HOSTED_PLAN_ENABLED=false`; sessions 19–21 scaffolding (`docs/HOSTED_ORCHESTRATOR.md`, `docs/HOST_AGENT.md`, `docs/HOSTED_UX.md`); real Windows host + session 22 open |
 
 ## Platform readiness snapshot
 
@@ -25,7 +25,8 @@ All items must be ticked before the first **live** user. Demo testing is allowed
 | Session 18 docs and system screens | Done |
 | Session 19 (credentials + orchestrator) | Done scaffolding; flag still false |
 | Session 20 (host agent + golden image) | Done sim scaffolding; real Windows Packer/host unverified |
-| Sessions 21–22 (hosted UX / hardening) | Not started |
+| Session 21 (hosted UX + admin + billing) | Done scaffolding; password UI omitted while flag false |
+| Session 22 (hosted hardening) | Not started |
 
 ## Declaring launch
 
