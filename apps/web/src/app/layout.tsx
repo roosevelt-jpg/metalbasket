@@ -18,12 +18,13 @@ const mono = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL ?? "http://127.0.0.1:3000"),
   title: {
     default: "MetalBasket",
     template: "%s · MetalBasket",
   },
   description:
-    "An Expert Advisor for gold and silver that runs on your own MT5 account. You watch it and you can pause it.",
+    "An Expert Advisor for gold and silver that runs on your own MT5 account. You watch it and you can pause it. Trading involves risk of loss.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
