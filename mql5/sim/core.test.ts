@@ -3,20 +3,23 @@ import {
   accountPreset,
   canEnter,
   confidenceShare,
+  effectiveMetalPreset,
   goldPreset,
   HARD,
   initContext,
+  regimeBlocksNewEntries,
   resolveMetalSymbol,
   silverPreset,
   transition,
   validateMetalVsAccount,
+  volatilityRegime,
 } from "./core.js";
 
 const market = ["EURUSD", "XAUUSD.s", "XAGUSD.s", "GBPUSD", "GOLD", "SILVER"];
 
 describe("MetalBasket core (both metals)", () => {
   it("loads gold and silver presets under hard limits", () => {
-    for (const profile of ["conservative", "balanced", "aggressive"] as const) {
+    for (const profile of ["conservative", "balanced", "aggressive", "volatile"] as const) {
       const gold = goldPreset(profile);
       const silver = silverPreset(profile);
       const account = accountPreset(profile);
@@ -30,6 +33,33 @@ describe("MetalBasket core (both metals)", () => {
     expect(goldPreset("conservative").MaxBasketRiskPct).toBe(0.25);
     expect(silverPreset("conservative").MinSignalScore).toBe(70);
     expect(accountPreset("conservative").MaxConcurrentBaskets).toBe(1);
+    expect(goldPreset("volatile").MaxPositions).toBe(1);
+    expect(silverPreset("volatile").MinSignalScore).toBe(80);
+    expect(goldPreset("volatile").MaxBasketRiskPct).toBeLessThan(goldPreset("conservative").MaxBasketRiskPct);
+    expect(silverPreset("volatile").MaxBasketRiskPct).toBeLessThan(silverPreset("conservative").MaxBasketRiskPct);
+  });
+
+  it("tightens gold and silver when ATR regime is elevated or extreme", () => {
+    expect(volatilityRegime(50)).toBe("NORMAL");
+    expect(volatilityRegime(85)).toBe("ELEVATED");
+    expect(volatilityRegime(97)).toBe("EXTREME");
+    expect(regimeBlocksNewEntries("EXTREME")).toBe(true);
+    expect(regimeBlocksNewEntries("QUIET")).toBe(true);
+    expect(regimeBlocksNewEntries("NORMAL")).toBe(false);
+
+    const goldHot = effectiveMetalPreset({ baseProfile: "balanced", atrPercentile: 88, gold: true });
+    expect(goldHot.tightened).toBe(true);
+    expect(goldHot.preset.MaxPositions).toBe(1);
+    expect(goldHot.preset.MinSignalScore).toBeGreaterThanOrEqual(75);
+
+    const silverHot = effectiveMetalPreset({ baseProfile: "aggressive", atrPercentile: 90, gold: false });
+    expect(silverHot.tightened).toBe(true);
+    expect(silverHot.preset.MaxBasketRiskPct).toBeLessThanOrEqual(0.12);
+    expect(silverHot.preset.MinSignalScore).toBe(80);
+
+    const calm = effectiveMetalPreset({ baseProfile: "balanced", atrPercentile: 40, gold: true });
+    expect(calm.tightened).toBe(false);
+    expect(calm.preset.MaxBasketRiskPct).toBe(0.5);
   });
 
   it("resolves broker suffixes and fails closed on ambiguity", () => {

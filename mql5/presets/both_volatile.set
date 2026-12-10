@@ -1,0 +1,13 @@
+; MetalBasket preset mql5/presets/both_volatile.set — unvalidated engineering starting points, not recommendations
+; Both metals use volatile caps; gold and silver each tighten further if AutoVolatileRegime sees high ATR.
+MagicBase=920001
+Profile=volatile
+EnableGold=true
+EnableSilver=true
+GoldSymbol=XAUUSD
+SilverSymbol=XAGUSD
+AllowLiveTrading=false
+ConfirmLiveAccount=0
+EntryMode=0
+ConfidenceSizing=1
+AutoVolatileRegime=true

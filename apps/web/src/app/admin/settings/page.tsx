@@ -6,9 +6,11 @@ const PRESETS = [
   ["Gold conservative MaxBasketRiskPct", "0.25"],
   ["Gold balanced MaxBasketRiskPct", "0.50"],
   ["Gold aggressive MaxBasketRiskPct", "1.00"],
+  ["Gold volatile MaxBasketRiskPct", "0.15"],
   ["Silver conservative MaxBasketRiskPct", "0.20"],
   ["Silver balanced MaxBasketRiskPct", "0.40"],
   ["Silver aggressive MaxBasketRiskPct", "0.75"],
+  ["Silver volatile MaxBasketRiskPct", "0.12"],
 ];
 
 export default async function AdminSettingsPage() {

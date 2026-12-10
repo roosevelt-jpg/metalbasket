@@ -98,6 +98,12 @@ export function goldPreset(profile: string): MetalPreset {
       DailyProfitTargetPct: 1, CooldownSeconds: 30, MaxCyclesPerDay: 15, StopATRMultiplier: 2,
       MinEntrySpacingATR: 0.15, MaxSpreadATRRatio: 0.1, MaxSpreadPrice: 0.5, MaxTotalLots: 0.1, MinSignalScore: 60,
     },
+    // Gold also spikes — tighter than conservative for elevated ATR regimes / Profile=volatile.
+    volatile: {
+      MaxPositions: 1, MaxBasketRiskPct: 0.15, BasketTargetPct: 0.1, DailyLossLimitPct: 0.75,
+      DailyProfitTargetPct: 0.35, CooldownSeconds: 180, MaxCyclesPerDay: 3, StopATRMultiplier: 2.5,
+      MinEntrySpacingATR: 0.25, MaxSpreadATRRatio: 0.08, MaxSpreadPrice: 0.5, MaxTotalLots: 0.05, MinSignalScore: 75,
+    },
   };
   return clampMetalPreset(table[profile] ?? table.conservative, true);
 }
@@ -118,6 +124,11 @@ export function silverPreset(profile: string): MetalPreset {
       MaxPositions: 4, MaxBasketRiskPct: 0.75, BasketTargetPct: 0.4, DailyLossLimitPct: 1.75,
       DailyProfitTargetPct: 0.8, CooldownSeconds: 45, MaxCyclesPerDay: 12, StopATRMultiplier: 2.5,
       MinEntrySpacingATR: 0.2, MaxSpreadATRRatio: 0.12, MaxSpreadPrice: 0.04, MaxTotalLots: 0.05, MinSignalScore: 65,
+    },
+    volatile: {
+      MaxPositions: 1, MaxBasketRiskPct: 0.12, BasketTargetPct: 0.08, DailyLossLimitPct: 0.5,
+      DailyProfitTargetPct: 0.25, CooldownSeconds: 240, MaxCyclesPerDay: 2, StopATRMultiplier: 3,
+      MinEntrySpacingATR: 0.3, MaxSpreadATRRatio: 0.1, MaxSpreadPrice: 0.04, MaxTotalLots: 0.02, MinSignalScore: 80,
     },
   };
   return clampMetalPreset(table[profile] ?? table.conservative, false);
@@ -140,8 +151,67 @@ export function accountPreset(profile: string): AccountPreset {
       MaxCombinedOpenRiskPct: 1.5, MaxCombinedNotionalPct: 600, MaxConcurrentBaskets: 2,
       MinMarginLevelPct: 250, MaxMarginUsagePct: 25,
     },
+    volatile: {
+      AccountDailyLossLimitPct: 1.0, AccountDailyProfitTargetPct: 0.5, AccountMaxPeakDrawdownPct: 3,
+      MaxCombinedOpenRiskPct: 0.25, MaxCombinedNotionalPct: 150, MaxConcurrentBaskets: 1,
+      MinMarginLevelPct: 350, MaxMarginUsagePct: 12,
+    },
   };
   return table[profile] ?? table.conservative;
+}
+
+/** ATR percentile of the last ~20 trading days → regime for both gold and silver. */
+export type VolatilityRegime = "QUIET" | "NORMAL" | "ELEVATED" | "EXTREME";
+
+export function volatilityRegime(atrPercentile: number): VolatilityRegime {
+  if (atrPercentile < 10) return "QUIET";
+  if (atrPercentile > 95) return "EXTREME";
+  if (atrPercentile > 80) return "ELEVATED";
+  return "NORMAL";
+}
+
+/** Extreme / dead markets: no new baskets (open ones still manage/exit). */
+export function regimeBlocksNewEntries(regime: VolatilityRegime): boolean {
+  return regime === "EXTREME" || regime === "QUIET";
+}
+
+/**
+ * When ATR is elevated (or profile is already volatile), tighten toward the volatile preset.
+ * Never loosens the base profile. Applies to gold and silver independently.
+ */
+export function effectiveMetalPreset(input: {
+  baseProfile: string;
+  atrPercentile: number;
+  gold: boolean;
+}): { regime: VolatilityRegime; preset: MetalPreset; tightened: boolean } {
+  const regime = volatilityRegime(input.atrPercentile);
+  const base = input.gold ? goldPreset(input.baseProfile) : silverPreset(input.baseProfile);
+  const volatile = input.gold ? goldPreset("volatile") : silverPreset("volatile");
+  if (input.baseProfile === "volatile") {
+    return { regime, preset: base, tightened: false };
+  }
+  if (regime !== "ELEVATED" && regime !== "EXTREME") {
+    return { regime, preset: base, tightened: false };
+  }
+  const merged = clampMetalPreset(
+    {
+      MaxPositions: Math.min(base.MaxPositions, volatile.MaxPositions),
+      MaxBasketRiskPct: Math.min(base.MaxBasketRiskPct, volatile.MaxBasketRiskPct),
+      BasketTargetPct: Math.min(base.BasketTargetPct, volatile.BasketTargetPct),
+      DailyLossLimitPct: Math.min(base.DailyLossLimitPct, volatile.DailyLossLimitPct),
+      DailyProfitTargetPct: Math.min(base.DailyProfitTargetPct, volatile.DailyProfitTargetPct),
+      CooldownSeconds: Math.max(base.CooldownSeconds, volatile.CooldownSeconds),
+      MaxCyclesPerDay: Math.min(base.MaxCyclesPerDay, volatile.MaxCyclesPerDay),
+      StopATRMultiplier: Math.max(base.StopATRMultiplier, volatile.StopATRMultiplier),
+      MinEntrySpacingATR: Math.max(base.MinEntrySpacingATR, volatile.MinEntrySpacingATR),
+      MaxSpreadATRRatio: Math.min(base.MaxSpreadATRRatio, volatile.MaxSpreadATRRatio),
+      MaxSpreadPrice: Math.min(base.MaxSpreadPrice, volatile.MaxSpreadPrice),
+      MaxTotalLots: Math.min(base.MaxTotalLots, volatile.MaxTotalLots),
+      MinSignalScore: Math.max(base.MinSignalScore, volatile.MinSignalScore),
+    },
+    input.gold,
+  );
+  return { regime, preset: merged, tightened: true };
 }
 
 export function validateMetalVsAccount(metal: MetalPreset, account: AccountPreset): string | null {

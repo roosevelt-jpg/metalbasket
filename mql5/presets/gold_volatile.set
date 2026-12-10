@@ -1,0 +1,13 @@
+; MetalBasket preset mql5/presets/gold_volatile.set — unvalidated engineering starting points, not recommendations
+; Use when gold ATR is elevated, or as Profile=volatile. AutoVolatileRegime also tightens dynamically.
+MagicBase=920001
+Profile=volatile
+EnableGold=true
+EnableSilver=false
+GoldSymbol=XAUUSD
+SilverSymbol=XAGUSD
+AllowLiveTrading=false
+ConfirmLiveAccount=0
+EntryMode=0
+ConfidenceSizing=1
+AutoVolatileRegime=true

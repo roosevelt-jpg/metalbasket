@@ -28,6 +28,7 @@ Engineering scaffolding for SPEC sessions **1–22** is on `main`. Buy guide: **
 | Telegram subscribe + scalp push + daily P&L calendar | Done (dry-run without real bot token); `docs/TELEGRAM.md` |
 | Telegram signals group join + kick on expiry + bot pause | Done (dry-run); `pnpm jobs:access-expiry` |
 | Admin Stripe Payment Link + USDT wallet/QR/network checkout | Done; `docs/CHECKOUT.md` |
+| Volatile regime presets for gold + silver (ATR overlay) | Done (sim + Config.mqh); `docs/METALBASKET_CORE.md` |
 
 ## Still partial
 

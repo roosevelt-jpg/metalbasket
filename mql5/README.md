@@ -5,7 +5,7 @@ MQL5/Experts/MetalBasket/MetalLink.mq5
 MQL5/Experts/MetalBasket/MetalBasket.mq5
 MQL5/Include/MetalBasket/{Hmac,Json,LinkStore,LinkHttp,Types,HardLimits,Config,SymbolResolver,MetalContext,
   AccountGuard,ExposureCap,Calendar,Risk,Signals,Execution,RemoteConfig,License,Telemetry,Dashboard}.mqh
-presets/   .set files for gold / silver / both profiles
+presets/   .set files for gold / silver / both (conservative|balanced|aggressive|volatile)
 sim/       Node protocol + core + guard + remote unit tests
 ```
 

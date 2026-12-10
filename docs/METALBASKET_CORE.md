@@ -21,7 +21,20 @@ mql5/sim/core.ts + core.test.ts
 pnpm --filter @metalbasket/mql5 test
 ```
 
-Covers both metals: presets under hard limits, suffix resolution, independent state machines, confidence sizing shares.
+Covers both metals: presets under hard limits (incl. **volatile** for gold and silver), ATR regime overlay (`effectiveMetalPreset`), suffix resolution, independent state machines, confidence sizing shares.
+
+### Volatile regime (gold + silver)
+
+Both metals can spike. Profile `volatile` and/or `AutoVolatileRegime=true`:
+
+| ATR percentile | Regime | Behaviour |
+| --- | --- | --- |
+| &lt; 10 | QUIET | Block new entries |
+| 10–80 | NORMAL | Base profile |
+| 80–95 | ELEVATED | Tighten toward volatile caps (never loosen) |
+| &gt; 95 | EXTREME | Block new entries + volatile caps |
+
+Open baskets still manage/exit. Presets: `presets/{gold,silver,both}_volatile.set`. Unvalidated demo starting points — not a performance claim.
 
 ## Compile
 

@@ -28,7 +28,8 @@
 #include <MetalBasket/Hmac.mqh>
 
 input long   MagicBase            = 920001;
-input string Profile              = "conservative"; // conservative|balanced|aggressive
+input string Profile              = "conservative"; // conservative|balanced|aggressive|volatile
+input bool   AutoVolatileRegime   = true;           // tighten gold+silver when ATR percentile is elevated
 input bool   EnableGold           = true;
 input bool   EnableSilver         = true;
 input string GoldSymbol           = "XAUUSD";
