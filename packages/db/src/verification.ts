@@ -145,6 +145,75 @@ export function verifyStripeSignature(payload: string, header: string, secret: s
   return left.length === right.length && timingSafeEqual(left, right);
 }
 
+/** Unlock EA install/pairing after a confirmed access payment. */
+export async function activatePaidAccess(input: {
+  paymentId: string;
+  actorId?: string;
+}) {
+  const payment = await prisma.payment.findUnique({ where: { id: input.paymentId } });
+  if (!payment) throw new Error("Payment not found.");
+  if (payment.status !== "CONFIRMED") {
+    await prisma.payment.update({
+      where: { id: payment.id },
+      data: { status: "CONFIRMED", reviewedAt: new Date(), reviewedById: input.actorId ?? null },
+    });
+  }
+  await prisma.tradingAccount.update({
+    where: { id: payment.tradingAccountId },
+    data: {
+      referralStatus: "VERIFIED",
+      verifiedAt: new Date(),
+      verifiedById: input.actorId ?? null,
+      status: "ACTIVE",
+    },
+  });
+  await prisma.user.update({
+    where: { id: payment.userId },
+    data: { status: "ACTIVE" },
+  });
+  return {
+    paymentId: payment.id,
+    tradingAccountId: payment.tradingAccountId,
+    userId: payment.userId,
+    redirectTo: `/app/accounts/${payment.tradingAccountId}?activated=1`,
+  };
+}
+
+export async function confirmAccessPayment(input: {
+  paymentId: string;
+  actorId: string;
+  actorRole: Role;
+}) {
+  if (input.actorRole !== "ADMIN" && input.actorRole !== "SUPPORT") {
+    throw new Error("Only staff can confirm a payment.");
+  }
+  const payment = await prisma.payment.findUnique({ where: { id: input.paymentId } });
+  if (!payment) throw new Error("Payment not found.");
+  if (payment.status === "CONFIRMED") {
+    return activatePaidAccess({ paymentId: payment.id, actorId: input.actorId });
+  }
+  await prisma.payment.update({
+    where: { id: payment.id },
+    data: {
+      status: "CONFIRMED",
+      reviewedAt: new Date(),
+      reviewedById: input.actorId,
+      autoVerifyResult: "admin_confirmed",
+    },
+  });
+  await prisma.auditLog.create({
+    data: {
+      actorId: input.actorId,
+      actorRole: input.actorRole,
+      action: "PAYMENT_CONFIRMED",
+      targetType: "Payment",
+      targetId: payment.id,
+      after: { method: payment.method, amount: payment.amount.toString() },
+    },
+  });
+  return activatePaidAccess({ paymentId: payment.id, actorId: input.actorId });
+}
+
 export async function applyCheckoutCompleted(event: {
   id: string;
   accountId: string;
@@ -164,6 +233,10 @@ export async function applyCheckoutCompleted(event: {
   });
   if (existing) {
     await prisma.stripeEvent.update({ where: { eventId: event.id }, data: { processedAt: new Date() } });
+    if (existing.status === "CONFIRMED") {
+      const activated = await activatePaidAccess({ paymentId: existing.id });
+      return { alreadyProcessed: true as const, ...activated };
+    }
     return { alreadyProcessed: true as const, paymentId: existing.id };
   }
   const account = await prisma.tradingAccount.findUnique({ where: { id: event.accountId } });
@@ -182,7 +255,8 @@ export async function applyCheckoutCompleted(event: {
       },
     });
     await prisma.stripeEvent.update({ where: { eventId: event.id }, data: { processedAt: new Date() } });
-    return { alreadyProcessed: false as const, paymentId: payment.id };
+    const activated = await activatePaidAccess({ paymentId: payment.id });
+    return { alreadyProcessed: false as const, ...activated };
   } catch (error) {
     const code = typeof error === "object" && error && "code" in error ? String(error.code) : "";
     if (code === "P2002") return { alreadyProcessed: true as const };
@@ -237,5 +311,10 @@ export async function reviewUsdtTransfer(txHash: string, transfer: ChainTransfer
       autoVerifyResult: "confirmed",
     },
   });
-  return { status: "CONFIRMED" as const, alreadyProcessed: false as const, paymentId: payment.id };
+  const activated = await activatePaidAccess({ paymentId: payment.id });
+  return {
+    status: "CONFIRMED" as const,
+    alreadyProcessed: false as const,
+    ...activated,
+  };
 }

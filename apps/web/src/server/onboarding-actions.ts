@@ -116,22 +116,21 @@ export async function submitUsdtPayment(formData: FormData): Promise<{ error?: s
     if (existing.userId !== user.id) return { error: "That transaction hash is already used." };
     return { status: existing.status };
   }
-  const priceRow = await prisma.appSetting.findUnique({ where: { key: "PAID_PRICE_USD" } });
-  const wallet = await prisma.appSetting.findUnique({ where: { key: "USDT_WALLET_ADDRESS" } });
+  const { loadCheckoutConfig } = await import("@metalbasket/db");
+  const config = await loadCheckoutConfig();
   const auto = await prisma.appSetting.findUnique({ where: { key: "USDT_AUTO_VERIFY" } });
-  const amount = typeof priceRow?.value === "number" ? priceRow.value : 50;
   const status = auto?.value === true ? "PENDING" : "NEEDS_REVIEW";
   await prisma.payment.create({
     data: {
       userId: user.id,
       tradingAccountId: account.id,
       method: "USDT",
-      amount,
+      amount: config.priceUsd,
       currency: "USD",
       status,
-      network: "TRC20",
+      network: config.usdtNetwork,
       txHash: hash,
-      toAddress: typeof wallet?.value === "string" ? wallet.value : null,
+      toAddress: config.usdtWalletAddress,
       autoVerifyResult: auto?.value === true ? "queued" : "manual",
     },
   });
@@ -139,22 +138,84 @@ export async function submitUsdtPayment(formData: FormData): Promise<{ error?: s
   return { status };
 }
 
-export async function startCardCheckout(): Promise<{ error: string }> {
-  const key = process.env.STRIPE_SECRET_KEY ?? "";
-  if (!key || key.startsWith("dummy") || key.includes("dummy")) {
-    return { error: "Card checkout needs a Stripe secret that is not the dummy value in .env.example." };
+export async function startCardCheckout(): Promise<{ error?: string; url?: string }> {
+  const user = await requireUser();
+  const account = await prisma.tradingAccount.findFirst({
+    where: { userId: user.id, accessPath: "PAID" },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!account) return { error: "Submit the MT5 account before paying." };
+  const { loadCheckoutConfig, stripeCheckoutRedirectUrl } = await import("@metalbasket/db");
+  const config = await loadCheckoutConfig();
+  const url = stripeCheckoutRedirectUrl({
+    paymentLink: config.stripePaymentLink,
+    accountId: account.id,
+    email: user.email,
+  });
+  if (!url) {
+    return {
+      error:
+        "Admin has not set a Stripe payment link yet (STRIPE_PAYMENT_LINK in Admin → Settings). Ask support, or pay with USDT.",
+    };
   }
-  return { error: "Stripe Checkout is not called from this environment." };
+  // Record a pending Stripe row so staff can match the Payment Link return / webhook.
+  const existing = await prisma.payment.findFirst({
+    where: { tradingAccountId: account.id, method: "STRIPE", status: { in: ["PENDING", "NEEDS_REVIEW"] } },
+  });
+  if (!existing) {
+    await prisma.payment.create({
+      data: {
+        userId: user.id,
+        tradingAccountId: account.id,
+        method: "STRIPE",
+        amount: config.priceUsd,
+        currency: "USD",
+        status: "PENDING",
+        stripeCheckoutSessionId: `plink_pending_${account.id}_${Date.now()}`,
+      },
+    });
+  }
+  revalidatePath("/onboarding");
+  return { url };
+}
+
+/** Subscriber returns from Stripe Payment Link — poll / wait for webhook or staff confirm. */
+export async function markStripeCheckoutReturned(): Promise<{
+  error?: string;
+  status?: string;
+  redirectTo?: string;
+}> {
+  const user = await requireUser();
+  const payment = await prisma.payment.findFirst({
+    where: { userId: user.id, method: "STRIPE" },
+    orderBy: { createdAt: "desc" },
+  });
+  if (!payment) return { error: "No card payment found yet." };
+  if (payment.status === "CONFIRMED") {
+    const { activatePaidAccess } = await import("@metalbasket/db");
+    const activated = await activatePaidAccess({ paymentId: payment.id });
+    return { status: "CONFIRMED", redirectTo: activated.redirectTo };
+  }
+  return {
+    status: payment.status,
+    redirectTo: "/onboarding",
+  };
 }
 
 export async function generatePairingCode(): Promise<{ error?: string; code?: string; expiresAt?: string }> {
   const user = await requireUser();
   const account = await prisma.tradingAccount.findFirst({
-    where: { userId: user.id, referralStatus: "VERIFIED" },
+    where: {
+      userId: user.id,
+      OR: [
+        { referralStatus: "VERIFIED" },
+        { accessPath: "PAID", payments: { some: { status: "CONFIRMED" } } },
+      ],
+    },
     orderBy: { createdAt: "desc" },
     include: { device: true },
   });
-  if (!account) return { error: "Pairing opens after the account is verified." };
+  if (!account) return { error: "Pairing opens after payment is confirmed or referral is verified." };
   if (account.device?.status === "PAIRED") return { error: "This account is already paired." };
   const code = randomBytes(4).toString("hex");
   const expiresAt = new Date(Date.now() + 15 * 60 * 1000);

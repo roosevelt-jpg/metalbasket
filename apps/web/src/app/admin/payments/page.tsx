@@ -1,5 +1,5 @@
 import { auth } from "@/auth";
-import { extendHostingGrace, prisma } from "@metalbasket/db";
+import { confirmAccessPayment, extendHostingGrace, prisma } from "@metalbasket/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -15,6 +15,21 @@ async function extendGraceAction(formData: FormData) {
     actorId: session.user.id,
     actorRole: "ADMIN",
     reason: reason || "admin-extend",
+  });
+  revalidatePath("/admin/payments");
+}
+
+async function confirmPaymentAction(formData: FormData) {
+  "use server";
+  const session = await auth();
+  if (!session?.user?.id || (session.user.role !== "ADMIN" && session.user.role !== "SUPPORT")) {
+    redirect("/login");
+  }
+  const paymentId = String(formData.get("paymentId") ?? "");
+  await confirmAccessPayment({
+    paymentId,
+    actorId: session.user.id,
+    actorRole: session.user.role,
   });
   revalidatePath("/admin/payments");
 }
@@ -92,8 +107,22 @@ export default async function PaymentsPage({
           <ul className="mt-4 space-y-2 text-sm">
             {payments.map((payment) => (
               <li key={payment.id} className="rounded-[10px] border border-[var(--border)] p-3">
-                {payment.tradingAccount.user.email} · {payment.tradingAccount.mt5Login} · {payment.method} ·{" "}
-                {payment.amount.toString()} {payment.currency} · {payment.status}
+                <p>
+                  {payment.tradingAccount.user.email} · {payment.tradingAccount.mt5Login} · {payment.method} ·{" "}
+                  {payment.amount.toString()} {payment.currency} · {payment.status}
+                  {payment.network ? ` · ${payment.network}` : ""}
+                  {payment.txHash ? ` · tx ${payment.txHash.slice(0, 10)}…` : ""}
+                </p>
+                {payment.status !== "CONFIRMED" ? (
+                  <form action={confirmPaymentAction} className="mt-2">
+                    <input type="hidden" name="paymentId" value={payment.id} />
+                    <button type="submit" className="min-h-11 rounded-[10px] border border-[var(--border)] px-3 text-xs">
+                      Confirm payment &amp; activate account
+                    </button>
+                  </form>
+                ) : (
+                  <p className="mt-1 text-xs text-[var(--text-muted)]">Activated — subscriber can pair the EA.</p>
+                )}
               </li>
             ))}
           </ul>

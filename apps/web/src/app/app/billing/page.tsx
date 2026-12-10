@@ -23,8 +23,11 @@ export default async function BillingPage() {
     <main className="px-4 py-6">
       <h1 className="text-2xl font-semibold">Billing</h1>
       <p className="mt-2 text-sm text-[var(--text-muted)]">
-        Access fees and hosting subscriptions. No live Stripe or chain calls with dummy keys. Hosted fee default ${feeUsd}/mo.
-        HOSTED_PLAN_ENABLED stays false.
+        Access fees (Stripe payment link or USDT) and hosting subscriptions. Admin sets the Stripe link and USDT wallet
+        under Admin → Settings. Hosted fee default ${feeUsd}/mo. HOSTED_PLAN_ENABLED stays false.
+      </p>
+      <p className="mt-2 text-sm">
+        <Link href="/onboarding?path=paid">Open access checkout</Link>
       </p>
       <ul className="mt-6 space-y-3">
         {rows.map(({ account, hosted }) => (

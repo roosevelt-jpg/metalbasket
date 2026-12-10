@@ -10,12 +10,12 @@ export default async function AccountDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ tab?: string }>;
+  searchParams: Promise<{ tab?: string; activated?: string }>;
 }) {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
   const { id } = await params;
-  const { tab = "live" } = await searchParams;
+  const { tab = "live", activated } = await searchParams;
   const account = await loadOneAccount({ userId: session.user.id, role: session.user.role }, id);
   if (!account) notFound();
   const row = await prisma.tradingAccount.findUnique({ where: { id: account.id } });
@@ -23,6 +23,13 @@ export default async function AccountDetailPage({
   const tabs = ["live", "history", "settings", "device"] as const;
   return (
     <main className="px-4 py-6">
+      {activated === "1" ? (
+        <p className="mb-3 rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2 text-sm">
+          Access activated. Open the{" "}
+          <Link href="/app/setup/guide">setup guide</Link>, generate a pairing code from onboarding or the device tab,
+          and log MetalBasket into this MT5 account.
+        </p>
+      ) : null}
       {account.sampleData ? <p className="mb-3 text-xs text-[var(--text-muted)]">Sample data. Hypothetical. Past or simulated results do not guarantee future results.</p> : null}
       <h1 className="text-2xl font-semibold">{account.login}</h1>
       <p className="mt-1 text-sm text-[var(--text-muted)]">{account.server} · {account.accountType} · {account.referralStatus}</p>

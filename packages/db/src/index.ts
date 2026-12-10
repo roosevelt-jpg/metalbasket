@@ -47,13 +47,17 @@ export { loadDashboard, loadOneAccount } from "./dashboard.js";
 export type { DashboardAccount } from "./dashboard.js";
 export {
   USDT_TRC20_CONTRACT,
+  activatePaidAccess,
   applyCheckoutCompleted,
+  confirmAccessPayment,
   decideVerification,
   importIbCsv,
   parseIbCsv,
   reviewUsdtTransfer,
   verifyStripeSignature,
 } from "./verification.js";
+export { loadCheckoutConfig, stripeCheckoutRedirectUrl } from "./checkout-config.js";
+export type { CheckoutConfig } from "./checkout-config.js";
 export {
   assertHostedConnectAllowed,
   destroyHostedCredential,

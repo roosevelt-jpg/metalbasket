@@ -16,9 +16,27 @@ export default async function AdminSettingsPage() {
     prisma.riskBounds.findMany({ orderBy: [{ param: "asc" }, { metal: "asc" }] }),
     prisma.appSetting.findMany({ orderBy: { key: "asc" } }),
   ]);
+  const paymentKeys = [
+    "PAID_PRICE_USD",
+    "STRIPE_PAYMENT_LINK",
+    "USDT_WALLET_ADDRESS",
+    "USDT_NETWORK",
+    "USDT_WALLET_QR_URL",
+  ];
   const editable = settings.filter((row) =>
-    ["MIN_DEMO_DAYS_BEFORE_LIVE", "MAX_ACCOUNTS_PER_USER", "LEASE_HOURS", "BLOCKED_COUNTRIES", "REFERRAL_GATE_ENABLED", "MAINTENANCE_MODE", "PAID_PRICE_USD"].includes(row.key),
+    [
+      "MIN_DEMO_DAYS_BEFORE_LIVE",
+      "MAX_ACCOUNTS_PER_USER",
+      "LEASE_HOURS",
+      "BLOCKED_COUNTRIES",
+      "REFERRAL_GATE_ENABLED",
+      "MAINTENANCE_MODE",
+      ...paymentKeys,
+    ].includes(row.key),
   );
+  const byKey = new Map(settings.map((row) => [row.key, row]));
+  const paymentSettings = paymentKeys.map((key) => byKey.get(key) ?? { key, value: "" as const });
+  const otherSettings = editable.filter((row) => !paymentKeys.includes(row.key));
   return (
     <main className="px-4 py-6">
       <h1 className="text-2xl font-semibold">Risk bounds and app settings</h1>
@@ -49,9 +67,44 @@ export default async function AdminSettingsPage() {
           <li key={label}>{label}: {value}</li>
         ))}
       </ul>
+      <h2 className="mt-8 font-semibold">Checkout payments (Stripe + USDT)</h2>
+      <p className="mt-1 text-xs text-[var(--text-muted)]">
+        Paste your Stripe Payment Link and USDT wallet details. Subscribers pick a method at checkout. Optional
+        USDT_WALLET_QR_URL: path under /public or leave blank to auto-generate a QR from the address.
+      </p>
+      <ul className="mt-3 space-y-3 text-sm">
+        {paymentSettings.map((row) => (
+          <li key={row.key}>
+            <form action={updateAppSetting} className="flex flex-wrap items-center gap-2">
+              <input type="hidden" name="key" value={row.key} />
+              <span className="w-64">{row.key}</span>
+              <input
+                name="value"
+                defaultValue={Array.isArray(row.value) ? row.value.join(",") : String(row.value ?? "")}
+                className="min-h-11 min-w-[16rem] flex-1 rounded-md border border-[var(--border)] bg-[var(--bg)] px-3"
+                placeholder={
+                  row.key === "STRIPE_PAYMENT_LINK"
+                    ? "https://buy.stripe.com/..."
+                    : row.key === "USDT_WALLET_QR_URL"
+                      ? "/usdt-qr.png or empty"
+                      : undefined
+                }
+              />
+              <button className="min-h-11 rounded-md border border-[var(--border)] px-3" type="submit">
+                Save
+              </button>
+            </form>
+          </li>
+        ))}
+        {paymentSettings.length === 0 ? (
+          <li className="text-[var(--text-muted)]">
+            Seed the database so payment keys appear, then set STRIPE_PAYMENT_LINK and USDT fields.
+          </li>
+        ) : null}
+      </ul>
       <h2 className="mt-8 font-semibold">App settings</h2>
       <ul className="mt-3 space-y-3 text-sm">
-        {editable.map((row) => (
+        {otherSettings.map((row) => (
           <li key={row.key}>
             <form action={updateAppSetting} className="flex flex-wrap items-center gap-2">
               <input type="hidden" name="key" value={row.key} />

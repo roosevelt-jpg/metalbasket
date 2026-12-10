@@ -101,8 +101,10 @@ describe("verification and payments", () => {
     expect(second.alreadyProcessed).toBe(true);
     const payments = await prisma.payment.findMany({ where: { tradingAccountId: account.id, status: "CONFIRMED" } });
     expect(payments).toHaveLength(1);
+    const unlocked = await prisma.tradingAccount.findUniqueOrThrow({ where: { id: account.id } });
+    expect(unlocked.referralStatus).toBe("VERIFIED");
     const step = onboardingStep({
-      account: { accessPath: "PAID", referralStatus: "NOT_SUBMITTED", paid: true },
+      account: { accessPath: "PAID", referralStatus: "VERIFIED", paid: true },
       choice: null,
     });
     expect(step.id).toBe("install");

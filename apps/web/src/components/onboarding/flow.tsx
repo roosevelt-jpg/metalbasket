@@ -6,6 +6,7 @@ import { useState } from "react";
 import {
   generatePairingCode,
   logReferralClick,
+  markStripeCheckoutReturned,
   recordCompatibilityCheck,
   startCardCheckout,
   submitTradingAccount,
@@ -30,8 +31,12 @@ export function OnboardingFlow({
   instructions,
   priceUsd,
   wallet,
+  network,
+  stripeLinkConfigured,
+  sampleCheckout,
   account,
   choice,
+  activated,
 }: {
   stepId: string;
   title: string;
@@ -42,8 +47,12 @@ export function OnboardingFlow({
   instructions: string;
   priceUsd: number;
   wallet: string;
+  network: string;
+  stripeLinkConfigured: boolean;
+  sampleCheckout: boolean;
   account: Account | null;
   choice: "REFERRAL" | "PAID" | null;
+  activated?: boolean;
 }) {
   const [phase, setPhase] = useState(stepId);
   const [error, setError] = useState<string | null>(null);
@@ -118,14 +127,29 @@ export function OnboardingFlow({
           <Payment
             priceUsd={priceUsd}
             wallet={wallet}
+            network={network}
+            stripeLinkConfigured={stripeLinkConfigured}
+            sampleCheckout={sampleCheckout}
             account={account}
             status={payment}
             busy={busy}
             onCard={async () => {
               setBusy(true);
+              setError(null);
               const result = await startCardCheckout();
               setBusy(false);
-              setError(result.error);
+              if (result.error) setError(result.error);
+              else if (result.url) window.location.assign(result.url);
+            }}
+            onStripeReturn={async () => {
+              setBusy(true);
+              setError(null);
+              const result = await markStripeCheckoutReturned();
+              setBusy(false);
+              if (result.error) setError(result.error);
+              else if (result.redirectTo && result.status === "CONFIRMED") {
+                window.location.assign(result.redirectTo);
+              } else setPayment(result.status ?? "PENDING");
             }}
             onUsdt={async (formData) => {
               setBusy(true);
@@ -141,6 +165,7 @@ export function OnboardingFlow({
           <Install
             code={code}
             busy={busy}
+            activated={activated}
             onCode={async () => {
               setBusy(true);
               setError(null);
@@ -307,55 +332,150 @@ function Verification({ account, onEdit }: { account: Account | null; onEdit: ()
 function Payment({
   priceUsd,
   wallet,
+  network,
+  stripeLinkConfigured,
+  sampleCheckout,
   account,
   status,
   busy,
   onCard,
+  onStripeReturn,
   onUsdt,
 }: {
   priceUsd: number;
   wallet: string;
+  network: string;
+  stripeLinkConfigured: boolean;
+  sampleCheckout: boolean;
   account: Account | null;
   status: string | null;
   busy: boolean;
   onCard: () => void;
+  onStripeReturn: () => void;
   onUsdt: (formData: FormData) => void;
 }) {
   const [tab, setTab] = useState<"card" | "usdt">("card");
   return (
     <div className="mt-4 text-sm">
-      <p>Access for MT5 {account?.login ?? ""} · ${priceUsd} one-time.</p>
-      <div className="mt-4 flex gap-2">
-        <button type="button" className="min-h-11 px-3" onClick={() => setTab("card")}>Card</button>
-        <button type="button" className="min-h-11 px-3" onClick={() => setTab("usdt")}>USDT</button>
+      <p className="font-medium">Checkout · MT5 {account?.login ?? ""} · ${priceUsd} one-time</p>
+      <p className="mt-1 text-[var(--text-muted)]">Choose how you want to pay. After confirmation your account activates and you can pair the EA.</p>
+      {sampleCheckout ? (
+        <p className="mt-2 text-xs text-[var(--text-muted)]">Sample checkout details. Not a live wallet or Stripe link until admin replaces them.</p>
+      ) : null}
+      <div className="mt-4 flex gap-2 border-b border-[var(--border)] pb-2">
+        <button
+          type="button"
+          className={`min-h-11 rounded-[10px] px-3 ${tab === "card" ? "bg-[var(--surface-2)] font-medium" : ""}`}
+          onClick={() => setTab("card")}
+        >
+          Card (Stripe)
+        </button>
+        <button
+          type="button"
+          className={`min-h-11 rounded-[10px] px-3 ${tab === "usdt" ? "bg-[var(--surface-2)] font-medium" : ""}`}
+          onClick={() => setTab("usdt")}
+        >
+          USDT
+        </button>
       </div>
       {tab === "card" ? (
-        <button type="button" disabled={busy} className="mt-4 min-h-11 rounded-md bg-[var(--primary)] px-4 text-[var(--on-primary)]" onClick={onCard}>
-          Pay ${priceUsd} with card
-        </button>
+        <div className="mt-4 space-y-3">
+          <p>You will be redirected to the admin Stripe payment link to pay ${priceUsd}.</p>
+          <button
+            type="button"
+            disabled={busy || !stripeLinkConfigured}
+            className="min-h-11 rounded-md bg-[var(--primary)] px-4 text-[var(--on-primary)] disabled:opacity-50"
+            onClick={onCard}
+          >
+            Pay ${priceUsd} with Stripe
+          </button>
+          {!stripeLinkConfigured ? (
+            <p className="text-xs text-[var(--text-muted)]">Stripe link not configured yet. Use USDT or ask support.</p>
+          ) : null}
+          <button type="button" disabled={busy} className="block min-h-11 underline" onClick={onStripeReturn}>
+            I finished paying — check status
+          </button>
+        </div>
       ) : (
-        <form action={onUsdt} className="mt-4 space-y-3">
-          <p>Send exactly {priceUsd} USDT on TRC20 to {wallet}. This address is sample data, not a wallet that can receive funds.</p>
-          <label className="block">Transaction hash<input name="txHash" required pattern="[0-9a-fA-F]{64}" className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-3" /></label>
-          <button disabled={busy} className="min-h-11 rounded-md bg-[var(--primary)] px-4 text-[var(--on-primary)]" type="submit">I&apos;ve sent it</button>
+        <form action={onUsdt} className="mt-4 space-y-4">
+          <p>
+            Send exactly <strong>${priceUsd} USDT</strong> on network <strong>{network}</strong> to the wallet below,
+            then paste the transaction hash.
+          </p>
+          <div className="flex flex-wrap items-start gap-4">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/api/checkout/usdt-qr"
+              alt={`QR code for USDT wallet on ${network}`}
+              width={160}
+              height={160}
+              className="rounded-[10px] border border-[var(--border)] bg-white p-2"
+            />
+            <div className="min-w-0 flex-1 space-y-2">
+              <p className="text-xs uppercase tracking-wide text-[var(--text-muted)]">Network</p>
+              <p className="font-medium">{network}</p>
+              <p className="text-xs uppercase tracking-wide text-[var(--text-muted)]">Wallet address</p>
+              <p className="break-all font-mono text-xs">{wallet}</p>
+            </div>
+          </div>
+          <label className="block">
+            Transaction hash
+            <input
+              name="txHash"
+              required
+              pattern="[0-9a-fA-F]{64}"
+              className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-3"
+            />
+          </label>
+          <button disabled={busy} className="min-h-11 rounded-md bg-[var(--primary)] px-4 text-[var(--on-primary)]" type="submit">
+            I&apos;ve sent USDT
+          </button>
         </form>
       )}
-      {status ? <p className="mt-4">Payment status: {status}. Auto-verify is off, so a person checks it.</p> : null}
-      <p className="mt-4"><Link href="/terms">Refund policy</Link></p>
+      {status ? (
+        <p className="mt-4">
+          Payment status: {status}.
+          {status === "CONFIRMED"
+            ? " Access is active — continue to install."
+            : " Staff confirms USDT (or Stripe webhook) before activation."}
+        </p>
+      ) : null}
+      <p className="mt-4">
+        <Link href="/terms">Refund policy</Link>
+      </p>
     </div>
   );
 }
 
-function Install({ code, busy, onCode }: { code: string | null; busy: boolean; onCode: () => void }) {
+function Install({
+  code,
+  busy,
+  activated,
+  onCode,
+}: {
+  code: string | null;
+  busy: boolean;
+  activated?: boolean;
+  onCode: () => void;
+}) {
   return (
     <div className="mt-4 text-sm leading-7">
-      <p>Run it on your own PC or VPS. You keep your MT5 password. Hosted terminals are switched off until there is written legal sign-off.</p>
-      <p className="mt-3"><Link href="/app/setup/guide">Open the setup guide</Link></p>
+      {activated ? (
+        <p className="rounded-[10px] border border-[var(--border)] bg-[var(--surface-2)] px-3 py-2">
+          Payment confirmed. Your account is activated. Generate a pairing code and log the EA into this MT5 account.
+        </p>
+      ) : null}
+      <p className="mt-3">Run it on your own PC or VPS. You keep your MT5 password. Hosted terminals stay off until legal sign-off.</p>
+      <p className="mt-3">
+        <Link href="/app/setup/guide">Open the setup guide</Link>
+        {" · "}
+        <Link href="/app/accounts">Go to my account</Link>
+      </p>
       <button type="button" disabled={busy} className="mt-4 min-h-11 rounded-md bg-[var(--primary)] px-4 text-[var(--on-primary)]" onClick={onCode}>
         Generate pairing code
       </button>
       {code ? <p className="mt-4 font-mono text-2xl">{code}</p> : null}
-      {code ? <p>Paste this into MetalLink. It expires in 15 minutes and is not shown again.</p> : null}
+      {code ? <p>Paste this into MetalLink. It expires in 15 minutes and is not shown again. Then log in to your EA / MT5 account as usual.</p> : null}
     </div>
   );
 }
