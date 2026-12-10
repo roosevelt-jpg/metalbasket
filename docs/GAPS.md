@@ -36,13 +36,15 @@ Engineering scaffolding for SPEC sessions **1–22** is on `main`. Buy guide: **
 | Bot daily P&L into AccountGuard (not stubbed 0) | Done (`PnL.mqh` + sim `botDailyPnl`) |
 | Economic calendar / high-impact USD news feed | Done (`NewsFeed.mqh` + `UseNewsFilter`; live MetaEditor confirm still open) |
 | Full axe CI on key pages | Done (`pnpm --filter @metalbasket/web test:a11y`; shells + support form labels) |
+| Sentry event redaction (beforeSend + shared scrubber) | Done (`packages/shared` `scrubSentryEvent`; web/ingest wired). Live DSN still ops. |
+| Kill-switch ack event (sim + EA inbox) | Done (`KILL_SWITCH_APPLIED` in sim + MetalBasket inbox). Live terminal confirm still open. |
 
 ## Still partial
 
 | Item | Notes |
 | --- | --- |
-| Live Sentry/backup redaction against production sinks | Ops after you buy Sentry |
-| EA kill-switch ack on a real terminal | Needs MetaEditor + MetalLink |
+| Live Sentry DSN / backup sink sample against production | Ops after you buy Sentry; code scrubbers are in place |
+| EA kill-switch ack on a real MetaEditor terminal | Needs Windows compile + paired MetalLink |
 | Lighthouse color-contrast on real CSS | axe jsdom skips `color-contrast`; run Lighthouse on a deployed preview for AA contrast |
 
 ## Your next purchases (short)

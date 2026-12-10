@@ -13,7 +13,7 @@
 pnpm --filter @metalbasket/mql5 test
 ```
 
-`sim/remote.test.ts`: good signature matches ingest canonical HMAC; bad signature rejected; replayed settings version rejected; out-of-bounds risk clamped/rejected; remote stop denied without `AllowRemoteStop`; nonce replay + stale command rejected; lease expiry; telemetry files; backend-down trading unchanged; dashboard text.
+`sim/remote.test.ts`: good signature matches ingest canonical HMAC; bad signature rejected; replayed settings version rejected; out-of-bounds risk clamped/rejected; remote stop denied without `AllowRemoteStop`; nonce replay + stale command rejected; lease expiry; telemetry files; backend-down trading unchanged; dashboard text; **kill-switch `KILL_SWITCH_APPLIED` ack**.
 
 ## Gaps
 

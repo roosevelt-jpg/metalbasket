@@ -13,6 +13,7 @@ Tick only with evidence. `HOSTED_PLAN_ENABLED` stays false.
 | No MT5 password input in the web app | Done | `password-scan.test.ts` |
 | Hosted credential column is ciphertext only | Done | Prisma `HostedCredential` + `packages/shared/src/kms.ts`; web encrypt / agent-only decrypt; fake-agent round-trip |
 | Sentry packages installed; no call when DSN empty/dummy | Done | `@sentry/nextjs`, `@sentry/node`; `enabled: false` without a real DSN |
+| Sentry beforeSend redacts secrets | Done | `scrubSentryEvent` in `@metalbasket/shared`; wired in web + ingest |
 | Daily DB backup script | Done | `scripts/backup-db.sh` |
 | Restore dry-run script | Done | `scripts/restore-db-dry-run.sh` |
 | PITR readiness check | Done | `scripts/check-postgres-pitr.sh` (launch still needs managed PITR) |

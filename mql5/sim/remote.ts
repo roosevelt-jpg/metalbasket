@@ -149,6 +149,30 @@ export function applyPauseFromRunState(runState: {
   };
 }
 
+/** Kill-switch / fleet pause ack written to events.jsonl after inbox apply (sim mirror of EA). */
+export function acknowledgeKillSwitch(input: {
+  root: string;
+  login: string;
+  magic: string;
+  fleetPaused: boolean;
+  previouslyPaused: boolean;
+  eaTime: string;
+  seq: number;
+}): { ack: boolean; eventType: string | null } {
+  if (!input.fleetPaused || input.previouslyPaused) {
+    return { ack: false, eventType: null };
+  }
+  const event = {
+    eventId: `kill-${input.seq}`,
+    seq: input.seq,
+    type: "KILL_SWITCH_APPLIED",
+    eaTime: input.eaTime,
+    data: { fleetPaused: true, entriesBlocked: true },
+  };
+  appendEvent(input.root, input.login, input.magic, event);
+  return { ack: true, eventType: "KILL_SWITCH_APPLIED" };
+}
+
 /** Backend-down behaviour: stale inbox does not change local trading limits. */
 export function backendDownPolicy(input: {
   lastInboxAt: number | null;

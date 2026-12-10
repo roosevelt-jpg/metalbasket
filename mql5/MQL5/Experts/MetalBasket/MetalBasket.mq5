@@ -277,8 +277,17 @@ void ProcessInbox()
 
    MbRunState rs;
    MbParseRunState(inbox, rs);
+   // Ack kill-switch once when fleet pause first lands (entries blocked; exits still allowed).
+   const bool wasEntriesPaused = g_gold.paused && g_silver.paused;
    g_gold.paused = rs.fleetPaused || rs.accountPaused || rs.goldPaused;
    g_silver.paused = rs.fleetPaused || rs.accountPaused || rs.silverPaused;
+   if(rs.fleetPaused && !wasEntriesPaused)
+   {
+      g_event_seq++;
+      MbTelemetryAppendEvent(login, MagicBase, "kill-" + IntegerToString(g_event_seq), g_event_seq,
+                             "KILL_SWITCH_APPLIED", TimeToString(TimeGMT(), TIME_DATE|TIME_SECONDS),
+                             "{\"fleetPaused\":true,\"entriesBlocked\":true}");
+   }
 
    const string leaseIso = MbJsonGetString(inbox, "expiresAt");
    if(leaseIso != "")

@@ -17,7 +17,7 @@
 pnpm --filter @metalbasket/db test
 ```
 
-Confirm the kill-switch unit tests pass (`setKillSwitch` writes FleetControl and an audit row; control envelopes expose `fleetPaused`). EA acknowledgement on a live demo terminal remains blocked until sessions 9–12.
+Confirm the kill-switch unit tests pass (`setKillSwitch` writes FleetControl and an audit row; control envelopes expose `fleetPaused`). The EA/sim writes a one-shot `KILL_SWITCH_APPLIED` event when fleet pause first lands. Live MetaEditor acknowledgement remains blocked until a Windows compile.
 
 ## Maintenance mode
 
@@ -61,7 +61,7 @@ Point-in-time recovery: before launch, enable continuous backup / PITR on the ma
 
 ## Sentry
 
-`@sentry/nextjs` and `@sentry/node` are installed. Leave `SENTRY_DSN` empty or `dummy` in local and CI so `enabled: false` and nothing is sent. Set a real DSN only in the host secret manager.
+`@sentry/nextjs` and `@sentry/node` are installed. Leave `SENTRY_DSN` empty or `dummy` in local and CI so `enabled: false` and nothing is sent. Set a real DSN only in the host secret manager. When enabled, `beforeSend` runs `scrubSentryEvent` from `@metalbasket/shared` so device secrets, signatures, passwords and similar keys are replaced with `[REDACTED]` before leave.
 
 ## Hosted host-loss drill (scaffold)
 

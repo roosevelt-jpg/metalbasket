@@ -1,3 +1,4 @@
+import { scrubSentryEvent } from "@metalbasket/shared";
 import * as Sentry from "@sentry/node";
 
 export function sentryEnabled(): boolean {
@@ -6,11 +7,12 @@ export function sentryEnabled(): boolean {
 }
 
 export async function captureException(error: unknown, context?: Record<string, unknown>): Promise<void> {
+  const safeContext = context ? scrubSentryEvent(context) : undefined;
   if (!sentryEnabled()) {
-    console.error("[sentry-disabled]", context ?? {}, error);
+    console.error("[sentry-disabled]", safeContext ?? {}, error instanceof Error ? error.message : error);
     return;
   }
-  Sentry.captureException(error, { extra: context });
+  Sentry.captureException(error, { extra: safeContext });
 }
 
 export function initIngestSentry(): void {
@@ -23,5 +25,8 @@ export function initIngestSentry(): void {
     environment: process.env.SENTRY_ENVIRONMENT ?? "development",
     tracesSampleRate: 0.1,
     enabled: true,
+    beforeSend(event) {
+      return scrubSentryEvent(event as unknown as Record<string, unknown>) as typeof event;
+    },
   });
 }

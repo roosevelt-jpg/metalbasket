@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { signEnvelope as ingestSign } from "../../apps/ingest/src/sign.js";
 import {
   appendEvent,
+  acknowledgeKillSwitch,
   applyPauseFromRunState,
   applyRemoteCommand,
   applyRemoteSettings,
@@ -72,6 +73,36 @@ describe("RemoteConfig HMAC and versions", () => {
     const pause = applyPauseFromRunState(body.runState);
     expect(pause.silverPaused).toBe(true);
     expect(pause.goldPaused).toBe(false);
+
+    const kill = applyPauseFromRunState({ fleetPaused: true, accountPaused: false, metalPaused: { XAU: false, XAG: false } });
+    expect(kill.goldPaused).toBe(true);
+    expect(kill.silverPaused).toBe(true);
+  });
+
+  it("acks a kill-switch transition once into events.jsonl", () => {
+    const root = mkdtempSync(join(tmpdir(), "mb-kill-"));
+    const first = acknowledgeKillSwitch({
+      root,
+      login: "51234567",
+      magic: "920001",
+      fleetPaused: true,
+      previouslyPaused: false,
+      eaTime: "2026-12-10T18:00:00.000Z",
+      seq: 7,
+    });
+    expect(first).toEqual({ ack: true, eventType: "KILL_SWITCH_APPLIED" });
+    const events = readFileSync(join(root, "MetalBasket", "51234567", "920001", "events.jsonl"), "utf8");
+    expect(events).toContain("KILL_SWITCH_APPLIED");
+    const replay = acknowledgeKillSwitch({
+      root,
+      login: "51234567",
+      magic: "920001",
+      fleetPaused: true,
+      previouslyPaused: true,
+      eaTime: "2026-12-10T18:01:00.000Z",
+      seq: 8,
+    });
+    expect(replay.ack).toBe(false);
   });
 
   it("honours AllowRemoteStop and rejects replayed nonces / stale commands", () => {
