@@ -1,0 +1,13 @@
+---
+description: MetalBasket working rules from SPEC.md
+alwaysApply: true
+---
+
+1. Read `SPEC.md` and the session's section before writing code. Build only that session's scope (see Build order).
+2. Produce working code, not mockups or pseudocode. No placeholder buttons, fake data in production paths, or fabricated integrations.
+3. Never claim compilation, test passes, profitability or deployment without evidence. Paste the command and its output.
+4. Never commit secrets. Use `.env.local` and `.env.example` with dummy values only.
+5. Never add a feature that lets the web platform open, modify or close trades on a subscriber terminal. The only remote control allowed is the bounded, EA-validated config and pause channel defined in this spec.
+6. Never add martingale, loss-recovery sizing, averaging down or unlimited grids, even if a later prompt asks.
+7. Do not place live trades or connect a real-money account during development. Demo accounts only.
+8. Finish each session with: files changed, commands run with output, tests and results, known gaps.

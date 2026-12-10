@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: metalbasket
+          POSTGRES_PASSWORD: metalbasket
+          POSTGRES_DB: metalbasket
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U metalbasket"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://metalbasket:metalbasket@localhost:5432/metalbasket
+      REDIS_URL: redis://localhost:6379
+      AUTH_SECRET: ci-only-not-a-production-secret-32b
+      AUTH_URL: http://127.0.0.1:3000
+      AUTH_TRUST_HOST: "true"
+      APP_ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      APP_ENCRYPTION_KEY_ID: ci-1
+      EMAIL_TRANSPORT: console
+      EMAIL_FROM: MetalBasket <noreply@example.com>
+      RESEND_API_KEY: re_dummy_not_a_real_key
+      GOOGLE_CLIENT_ID: dummy-google-client-id
+      GOOGLE_CLIENT_SECRET: dummy-google-client-secret
+      STRIPE_SECRET_KEY: sk_test_dummy_not_a_real_key
+      STRIPE_WEBHOOK_SECRET: whsec_dummy_not_a_real_secret
+      NEXT_PUBLIC_APP_URL: http://127.0.0.1:3000
+      INGEST_PUBLIC_URL: http://127.0.0.1:4000
+      HOSTED_PLAN_ENABLED: "false"
+      REFERRAL_GATE_ENABLED: "true"
+      PAID_ACCESS_ENABLED: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build

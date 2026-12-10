@@ -1,0 +1,15 @@
+node_modules
+.turbo
+dist
+.next
+.vercel
+coverage
+*.tsbuildinfo
+.env
+.env.local
+.env.*.local
+.mail
+packages/db/src/generated
+.DS_Store
+*.log
+.pnpm-store
