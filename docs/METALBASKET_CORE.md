@@ -8,7 +8,7 @@ Multi-symbol engine scaffolding: presets, hard limits, symbol resolver, per-meta
 
 ```text
 mql5/MQL5/Experts/MetalBasket/MetalBasket.mq5
-mql5/MQL5/Include/MetalBasket/{Types,HardLimits,Config,SymbolResolver,MetalContext}.mqh
+mql5/MQL5/Include/MetalBasket/{Types,HardLimits,Config,SymbolResolver,MetalContext,Calendar,Volatility}.mqh
 mql5/presets/{gold,silver,both}_{conservative,balanced,aggressive}.set
 mql5/presets/tester_{gold,silver,both}.set
 mql5/docs/GOLD_BASKET_SPEC_v1.md

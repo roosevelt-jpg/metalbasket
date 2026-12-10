@@ -26,6 +26,7 @@
 #include <MetalBasket/LinkStore.mqh>
 #include <MetalBasket/Json.mqh>
 #include <MetalBasket/Hmac.mqh>
+#include <MetalBasket/Volatility.mqh>
 
 input long   MagicBase            = 920001;
 input string Profile              = "conservative"; // conservative|balanced|aggressive|volatile
@@ -123,6 +124,10 @@ int OnInit()
    g_calendar.NewsBeforeMinutes = NewsBeforeMinutes;
    g_calendar.NewsAfterMinutes = NewsAfterMinutes;
    g_calendar.RolloverExcludeMinutes = RolloverExcludeMinutes;
+   g_calendar.SilverRolloverExcludeMinutes = MathMax(RolloverExcludeMinutes, 25);
+   g_calendar.SilverNewsBeforeMinutes = MathMax(NewsBeforeMinutes, 45);
+   g_calendar.SilverNewsAfterMinutes = MathMax(NewsAfterMinutes, 45);
+   g_calendar.BlockSilverAsia = true;
    g_calendar.FridayFlatMinutes = FridayFlatMinutes;
    g_calendar.CloseBeforeWeekend = CloseBeforeWeekend;
    MbLicenseInit(g_license);
@@ -165,14 +170,17 @@ void OnTimer()
    const bool tester = (bool)MQLInfoInteger(MQL_TESTER);
    const bool leaseOk = MbLicenseAllowsEntries(g_license, TimeCurrent(), tester);
 
-   string calReason;
-   bool closeOpen = false;
-   const bool sessionOk = MbSessionAllowsEntries(TimeGMT(), 0, g_calendar, calReason, closeOpen);
-   if(!sessionOk && closeOpen)
+   string goldCalReason = "";
+   string silverCalReason = "";
+   bool goldCloseOpen = false;
+   bool silverCloseOpen = false;
+   const bool goldSessionOk = MbSessionAllowsEntriesForMetal(MB_METAL_XAU, TimeGMT(), 0, g_calendar, goldCalReason, goldCloseOpen);
+   const bool silverSessionOk = MbSessionAllowsEntriesForMetal(MB_METAL_XAG, TimeGMT(), 0, g_calendar, silverCalReason, silverCloseOpen);
+   if((!goldSessionOk && goldCloseOpen) || (!silverSessionOk && silverCloseOpen))
    {
       string err;
-      if(MbIsBasketActive(g_gold)) MbTransition(g_gold, MB_STATE_EXITING, TimeCurrent(), err);
-      if(MbIsBasketActive(g_silver)) MbTransition(g_silver, MB_STATE_EXITING, TimeCurrent(), err);
+      if(!goldSessionOk && goldCloseOpen && MbIsBasketActive(g_gold)) MbTransition(g_gold, MB_STATE_EXITING, TimeCurrent(), err);
+      if(!silverSessionOk && silverCloseOpen && MbIsBasketActive(g_silver)) MbTransition(g_silver, MB_STATE_EXITING, TimeCurrent(), err);
    }
    if(MbGuardRequiresCloseAll(g_guard))
    {
@@ -181,24 +189,33 @@ void OnTimer()
       if(MbIsBasketActive(g_silver)) MbTransition(g_silver, MB_STATE_EXITING, TimeCurrent(), err);
    }
 
-   if(!sessionOk && g_gold.enabled && g_gold.state == MB_STATE_IDLE)
-      g_gold.blockReason = calReason;
-   if(!sessionOk && g_silver.enabled && g_silver.state == MB_STATE_IDLE)
-      g_silver.blockReason = calReason;
+   if(!goldSessionOk && g_gold.enabled && g_gold.state == MB_STATE_IDLE)
+      g_gold.blockReason = goldCalReason;
+   if(!silverSessionOk && g_silver.enabled && g_silver.state == MB_STATE_IDLE)
+      g_silver.blockReason = silverCalReason;
    if(!leaseOk)
    {
       if(g_gold.state == MB_STATE_IDLE) g_gold.blockReason = g_license.reason;
       if(g_silver.state == MB_STATE_IDLE) g_silver.blockReason = g_license.reason;
    }
-   if(sessionOk && leaseOk)
+   if(goldSessionOk && leaseOk)
    {
       if(g_gold.blockReason == "WEEKEND_FLAT" || g_gold.blockReason == "ROLLOVER" || g_gold.blockReason == "NEWS_BLACKOUT" ||
+         g_gold.blockReason == "ASIA_SILVER" || g_gold.blockReason == "VOL_REGIME" ||
          g_gold.blockReason == "LICENSE_EXPIRED" || g_gold.blockReason == "LICENSE_MISSING")
          g_gold.blockReason = "";
+   }
+   if(silverSessionOk && leaseOk)
+   {
       if(g_silver.blockReason == "WEEKEND_FLAT" || g_silver.blockReason == "ROLLOVER" || g_silver.blockReason == "NEWS_BLACKOUT" ||
+         g_silver.blockReason == "ASIA_SILVER" || g_silver.blockReason == "VOL_REGIME" ||
          g_silver.blockReason == "LICENSE_EXPIRED" || g_silver.blockReason == "LICENSE_MISSING")
          g_silver.blockReason = "";
    }
+
+   // Fine-tune: tighten gold+silver presets from live ATR percentile when AutoVolatileRegime is on.
+   MbApplyVolatileToContext(g_gold, Profile, AutoVolatileRegime);
+   MbApplyVolatileToContext(g_silver, Profile, AutoVolatileRegime);
 
    UpdateLinkStatus();
 

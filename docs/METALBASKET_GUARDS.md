@@ -8,7 +8,8 @@
 | --- | --- |
 | `AccountGuard.mqh` | OK / ENTRY_LOCK / CLOSE_ALL_LOCK / HALTED |
 | `ExposureCap.mqh` | Combined risk + notional, MaxConcurrentBaskets, correlation |
-| `Calendar.mqh` | News blackout, rollover, Friday/weekend flat |
+| `Calendar.mqh` | News blackout, rollover, Friday/weekend flat; silver Asia + wider news/rollover |
+| `Volatility.mqh` | ATR percentile → AutoVolatileRegime tighten / `VOL_REGIME` block |
 | `Risk.mqh` | Confidence sizing; volume rounded down; never above budget |
 | `Signals.mqh` | 0–100 score components (not a win probability) |
 | `Execution.mqh` | Entry latency marks + event append helper |
@@ -19,7 +20,7 @@
 pnpm --filter @metalbasket/mql5 test
 ```
 
-`sim/guards.test.ts` covers daily loss/profit locks, peak DD halt + reset, day roll unlock, max baskets, opposite block, cap reduce, news/rollover/weekend, score composition, confidence never above `MaxBasketRiskPct`, latency p95 fixture &lt; 1000 ms.
+`sim/guards.test.ts` covers daily loss/profit locks, peak DD halt + reset, day roll unlock, max baskets, opposite block, cap reduce, news/rollover/weekend, **silver Asia / wider silver news+rollover**, score composition, confidence never above `MaxBasketRiskPct`, latency p95 fixture &lt; 1000 ms.
 
 ## Gaps
 

@@ -15,6 +15,7 @@ import {
   scoreVolatility,
   scoreVolume,
   sessionAllowsEntries,
+  sessionAllowsEntriesForMetal,
   weightsValid,
 } from "./guards.js";
 
@@ -147,6 +148,19 @@ describe("Calendar gates", () => {
     expect(sessionAllowsEntries(Date.parse("2026-12-10T21:05:00Z"), null).reason).toBe("ROLLOVER");
     expect(sessionAllowsEntries(Date.parse("2026-12-11T23:45:00Z"), null).reason).toBe("WEEKEND_FLAT"); // Friday
     expect(sessionAllowsEntries(Date.parse("2026-12-10T12:00:00Z"), null).allow).toBe(true);
+  });
+
+  it("applies stricter silver Asia, rollover and news windows", () => {
+    // Gold allows Asia morning; silver blocks UTC 00:00–07:00.
+    expect(sessionAllowsEntriesForMetal("XAU", Date.parse("2026-12-10T03:00:00Z"), null).allow).toBe(true);
+    expect(sessionAllowsEntriesForMetal("XAG", Date.parse("2026-12-10T03:00:00Z"), null).reason).toBe("ASIA_SILVER");
+    // ±25 min silver rollover vs ±15 gold around 21:00 GMT.
+    expect(sessionAllowsEntriesForMetal("XAU", Date.parse("2026-12-10T21:20:00Z"), null).allow).toBe(true);
+    expect(sessionAllowsEntriesForMetal("XAG", Date.parse("2026-12-10T21:20:00Z"), null).reason).toBe("ROLLOVER");
+    // ±45 min silver news vs ±30 gold.
+    const news = Date.parse("2026-12-10T15:00:00Z");
+    expect(sessionAllowsEntriesForMetal("XAU", Date.parse("2026-12-10T14:20:00Z"), news).allow).toBe(true);
+    expect(sessionAllowsEntriesForMetal("XAG", Date.parse("2026-12-10T14:20:00Z"), news).reason).toBe("NEWS_BLACKOUT");
   });
 });
 

@@ -145,6 +145,8 @@ async function main() {
   const bounds = [
     { param: "MaxBasketRiskPct", metal: "XAU" as const, min: "0.10", max: "0.50", defaultValue: "0.25" },
     { param: "MaxBasketRiskPct", metal: "XAG" as const, min: "0.10", max: "0.40", defaultValue: "0.20" },
+    { param: "MaxPositions", metal: "XAU" as const, min: "1", max: "5", defaultValue: "2" },
+    { param: "MaxPositions", metal: "XAG" as const, min: "1", max: "4", defaultValue: "2" },
     { param: "AccountDailyLossLimitPct", metal: null, min: "0.50", max: "3.00", defaultValue: "1.50" },
     { param: "AccountMaxPeakDrawdownPct", metal: null, min: "2.00", max: "8.00", defaultValue: "4.00" },
     { param: "MaxCombinedOpenRiskPct", metal: null, min: "0.20", max: "1.00", defaultValue: "0.40" },
@@ -462,8 +464,8 @@ async function main() {
       profile: "both_conservative",
       json: {
         profile: "both_conservative",
-        XAU: { MaxBasketRiskPct: 0.25, MinSignalScore: 65 },
-        XAG: { MaxBasketRiskPct: 0.2, MinSignalScore: 70 },
+        XAU: { MaxBasketRiskPct: 0.25, MaxPositions: 2, MinSignalScore: 65 },
+        XAG: { MaxBasketRiskPct: 0.2, MaxPositions: 2, MinSignalScore: 70 },
         account: { AccountDailyLossLimitPct: 1.5, AccountMaxPeakDrawdownPct: 4 },
       },
       signature: "sample-signature",

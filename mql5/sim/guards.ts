@@ -153,6 +153,11 @@ export type CalendarConfig = {
   FridayFlatMinutes: number;
   CloseBeforeWeekend: boolean;
   RolloverHourGmt: number;
+  /** Silver-only tighter gates (mirror Calendar.mqh). */
+  SilverRolloverExcludeMinutes: number;
+  SilverNewsBeforeMinutes: number;
+  SilverNewsAfterMinutes: number;
+  BlockSilverAsia: boolean;
 };
 
 export const defaultCalendar: CalendarConfig = {
@@ -162,7 +167,16 @@ export const defaultCalendar: CalendarConfig = {
   FridayFlatMinutes: 30,
   CloseBeforeWeekend: true,
   RolloverHourGmt: 21,
+  SilverRolloverExcludeMinutes: 25,
+  SilverNewsBeforeMinutes: 45,
+  SilverNewsAfterMinutes: 45,
+  BlockSilverAsia: true,
 };
+
+export function isAsiaSessionGmt(nowMs: number): boolean {
+  const hour = new Date(nowMs).getUTCHours();
+  return hour >= 0 && hour < 7;
+}
 
 export function sessionAllowsEntries(
   nowMs: number,
@@ -190,6 +204,30 @@ export function sessionAllowsEntries(
     }
   }
   return { allow: true, reason: "", closeOpen: false };
+}
+
+/** Per-metal gate: silver gets wider rollover/news and optional Asia block. */
+export function sessionAllowsEntriesForMetal(
+  metal: Metal,
+  nowMs: number,
+  nextNewsMs: number | null,
+  cfg: CalendarConfig = defaultCalendar,
+): { allow: boolean; reason: string; closeOpen: boolean } {
+  const local: CalendarConfig =
+    metal === "XAG"
+      ? {
+          ...cfg,
+          RolloverExcludeMinutes: Math.max(cfg.RolloverExcludeMinutes, cfg.SilverRolloverExcludeMinutes),
+          NewsBeforeMinutes: Math.max(cfg.NewsBeforeMinutes, cfg.SilverNewsBeforeMinutes),
+          NewsAfterMinutes: Math.max(cfg.NewsAfterMinutes, cfg.SilverNewsAfterMinutes),
+        }
+      : cfg;
+  const base = sessionAllowsEntries(nowMs, nextNewsMs, local);
+  if (!base.allow) return base;
+  if (metal === "XAG" && cfg.BlockSilverAsia && isAsiaSessionGmt(nowMs)) {
+    return { allow: false, reason: "ASIA_SILVER", closeOpen: false };
+  }
+  return base;
 }
 
 export function confidenceShare(score: number, minScore: number, mode: "ON" | "OFF"): number {

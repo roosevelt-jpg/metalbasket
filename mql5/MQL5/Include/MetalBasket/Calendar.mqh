@@ -1,6 +1,8 @@
 #ifndef METALBASKET_CALENDAR_MQH
 #define METALBASKET_CALENDAR_MQH
 
+#include "Types.mqh"
+
 // Session / news / rollover / weekend gates. Pure time rules; calendar feed wired later.
 
 struct MbCalendarConfig
@@ -11,6 +13,11 @@ struct MbCalendarConfig
    int  FridayFlatMinutes;
    bool CloseBeforeWeekend;
    int  RolloverHourGmt; // broker rollover approx, default 21
+   // Silver is more fragile in thin sessions — tighter gates than gold.
+   int  SilverRolloverExcludeMinutes; // default 25
+   int  SilverNewsBeforeMinutes;      // default 45
+   int  SilverNewsAfterMinutes;       // default 45
+   bool BlockSilverAsia;              // default true (UTC 00:00–07:00)
 };
 
 void MbCalendarDefaults(MbCalendarConfig &cfg)
@@ -21,6 +28,18 @@ void MbCalendarDefaults(MbCalendarConfig &cfg)
    cfg.FridayFlatMinutes = 30;
    cfg.CloseBeforeWeekend = true;
    cfg.RolloverHourGmt = 21;
+   cfg.SilverRolloverExcludeMinutes = 25;
+   cfg.SilverNewsBeforeMinutes = 45;
+   cfg.SilverNewsAfterMinutes = 45;
+   cfg.BlockSilverAsia = true;
+}
+
+bool MbIsAsiaSessionGmt(const datetime nowGmt)
+{
+   MqlDateTime t;
+   TimeToStruct(nowGmt, t);
+   // Rough Asia window before London open (UTC).
+   return (t.hour >= 0 && t.hour < 7);
 }
 
 bool MbInNewsBlackout(const datetime now, const datetime newsTime, const MbCalendarConfig &cfg)
@@ -92,4 +111,31 @@ bool MbSessionAllowsEntries(const datetime nowGmt,
    return true;
 }
 
+// Per-metal gate: silver gets wider rollover/news and optional Asia block.
+bool MbSessionAllowsEntriesForMetal(const ENUM_MB_METAL metal,
+                                    const datetime nowGmt,
+                                    const datetime nextNewsGmt,
+                                    const MbCalendarConfig &cfg,
+                                    string &reason,
+                                    bool &closeOpen)
+{
+   MbCalendarConfig local = cfg;
+   if(metal == MB_METAL_XAG)
+   {
+      local.RolloverExcludeMinutes = MathMax(cfg.RolloverExcludeMinutes, cfg.SilverRolloverExcludeMinutes);
+      local.NewsBeforeMinutes = MathMax(cfg.NewsBeforeMinutes, cfg.SilverNewsBeforeMinutes);
+      local.NewsAfterMinutes = MathMax(cfg.NewsAfterMinutes, cfg.SilverNewsAfterMinutes);
+   }
+   if(!MbSessionAllowsEntries(nowGmt, nextNewsGmt, local, reason, closeOpen))
+      return false;
+   if(metal == MB_METAL_XAG && cfg.BlockSilverAsia && MbIsAsiaSessionGmt(nowGmt))
+   {
+      reason = "ASIA_SILVER";
+      closeOpen = false;
+      return false;
+   }
+   return true;
+}
+
 #endif
+

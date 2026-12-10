@@ -87,9 +87,41 @@ Point-in-time recovery: before launch, enable continuous backup / PITR on the ma
 ./scripts/scan-credential-leaks.sh
 ```
 
+## Access & Telegram ops checklist
+
+Dry-run friendly. Do not paste real bot tokens, Stripe secrets, or wallet keys into git or chat.
+
+### Telegram (see `docs/TELEGRAM.md`)
+
+| Step | Action | Done when |
+| --- | --- | --- |
+| 1 | Create bot via BotFather; set `TELEGRAM_BOT_TOKEN` + `TELEGRAM_BOT_USERNAME` in host env | Webhook dry-run logs or live `/start` links a user |
+| 2 | Create signals supergroup; add bot as admin (invite + ban); set `TELEGRAM_SIGNALS_GROUP_ID` | **Get group invite** returns a real invite (not dry-run) |
+| 3 | Optional `TELEGRAM_WEBHOOK_SECRET`; `setWebhook` with `message` + `chat_member` | Webhook accepts updates |
+| 4 | Cron `pnpm jobs:access-expiry` hourly | Expired users kicked + bots PAUSE |
+| 5 | Dashboard: Telegram link → join group → overview daily P&L calendar | Calendar shows `DailyStat` (sample rows labelled) |
+
+### Stripe Payment Link + USDT (see `docs/CHECKOUT.md`)
+
+| Step | Action | Done when |
+| --- | --- | --- |
+| 1 | Admin → Settings: set `PAID_PRICE_USD`, `STRIPE_PAYMENT_LINK` | Checkout shows Card option with your link |
+| 2 | Configure Stripe webhook for `checkout.session.completed` (or use Admin → Payments **Confirm**) | Account becomes `VERIFIED` + user `ACTIVE` |
+| 3 | Set `USDT_WALLET_ADDRESS`, `USDT_NETWORK`, optional `USDT_WALLET_QR_URL` | Checkout shows network + QR |
+| 4 | Subscriber pastes tx hash → staff confirms (or auto-verify) | Same activation as Stripe |
+| 5 | Activated user follows setup guide → pairing code → EA lease | Heartbeat lease non-expired; sample banners remain on seed data |
+
+### After activation smoke
+
+1. Pause / Resume from dashboard issues a control command.
+2. Kill switch still pauses the fleet (`/admin`).
+3. Expiry path: set short `accessExpiresAt` on a test user → run `pnpm jobs:access-expiry` → expect kick + PAUSE, no force-close of open baskets.
+
 ## Launch prep
 
 - Forward-test protocol: `docs/FORWARD_TEST.md`
 - Launch gate status: `docs/LAUNCH_GATE.md`
 - Hosted DoD: `docs/HOSTED_DOD.md`
 - Counsel brief: `docs/LEGAL_REVIEW.md`
+- Checkout: `docs/CHECKOUT.md`
+- Telegram: `docs/TELEGRAM.md`
