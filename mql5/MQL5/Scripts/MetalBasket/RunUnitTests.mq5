@@ -13,6 +13,7 @@
 #include <MetalBasket/Calendar.mqh>
 #include <MetalBasket/Risk.mqh>
 #include <MetalBasket/Signals.mqh>
+#include <MetalBasket/PnL.mqh>
 
 void OnStart()
 {
@@ -38,6 +39,11 @@ void OnStart()
       Print("FAIL daily loss guard");
       failed++;
    }
+
+   const datetime dayStart = MbBrokerDayStart(TimeCurrent());
+   MqlDateTime ds;
+   TimeToStruct(dayStart, ds);
+   if(ds.hour != 0 || ds.min != 0 || ds.sec != 0) { Print("FAIL broker day start"); failed++; }
 
    Print("MetalBasket unit script checks finished. failed=", failed,
          " (full suite: pnpm --filter @metalbasket/mql5 test)");

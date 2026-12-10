@@ -16,6 +16,8 @@ import {
   scoreVolume,
   sessionAllowsEntries,
   sessionAllowsEntriesForMetal,
+  botDailyPnl,
+  brokerDayStartMs,
   weightsValid,
 } from "./guards.js";
 
@@ -229,5 +231,49 @@ describe("Entry latency logging", () => {
       return entryLatency(bar, send, fill).barToSendMs;
     });
     expect(latencyP95(samples)).toBeLessThan(1000);
+  });
+});
+
+describe("Bot daily P&L", () => {
+  it("sums realized deals and open floating for owned magics since broker day start", () => {
+    const nowMs = Date.parse("2026-12-10T15:00:00Z");
+    expect(brokerDayStartMs(nowMs)).toBe(Date.parse("2026-12-10T00:00:00Z"));
+    const pnl = botDailyPnl({
+      magics: [920001, 920002],
+      nowMs,
+      closedDeals: [
+        { magic: 920001, profit: -40, commission: -2, swap: 0, timeMs: Date.parse("2026-12-10T10:00:00Z"), type: "sell" },
+        { magic: 920002, profit: 25, commission: -1, timeMs: Date.parse("2026-12-10T12:00:00Z"), type: "buy" },
+        { magic: 999999, profit: -500, timeMs: Date.parse("2026-12-10T11:00:00Z"), type: "buy" }, // foreign
+        { magic: 920001, profit: -10, timeMs: Date.parse("2026-12-09T23:00:00Z"), type: "buy" }, // prior day
+        { magic: 920001, profit: 0, timeMs: Date.parse("2026-12-10T08:00:00Z"), type: "balance" },
+      ],
+      openPositions: [
+        { magic: 920001, profit: -30, swap: -1 },
+        { magic: 111, profit: -100 },
+      ],
+    });
+    // -40-2 + 25-1 + (-30-1) = -49
+    expect(pnl).toBe(-49);
+
+    const g = guardEvaluate(guardInit(10_000, nowMs), account, {
+      equity: 10_000,
+      botDailyPnl: pnl,
+      marginLevelPct: 500,
+      marginUsagePct: 5,
+      nowMs,
+    });
+    // -49 is within 1.5% of 10k (-150); stay OK
+    expect(g.state).toBe("OK");
+
+    const locked = guardEvaluate(guardInit(10_000, nowMs), account, {
+      equity: 10_000,
+      botDailyPnl: -200,
+      marginLevelPct: 500,
+      marginUsagePct: 5,
+      nowMs,
+    });
+    expect(locked.state).toBe("CLOSE_ALL_LOCK");
+    expect(locked.reason).toBe("ACCOUNT_DAILY_LOSS");
   });
 });

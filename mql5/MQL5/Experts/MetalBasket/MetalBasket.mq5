@@ -27,6 +27,7 @@
 #include <MetalBasket/Json.mqh>
 #include <MetalBasket/Hmac.mqh>
 #include <MetalBasket/Volatility.mqh>
+#include <MetalBasket/PnL.mqh>
 
 input long   MagicBase            = 920001;
 input string Profile              = "conservative"; // conservative|balanced|aggressive|volatile
@@ -165,7 +166,9 @@ void OnTimer()
    const double marginLevel = AccountInfoDouble(ACCOUNT_MARGIN_LEVEL);
    const double margin = AccountInfoDouble(ACCOUNT_MARGIN);
    const double marginUsage = (equity > 0 && margin > 0) ? (100.0 * margin / equity) : 0;
-   MbGuardEvaluate(g_guard, g_account, equity, 0.0, marginLevel, marginUsage, TimeCurrent());
+   const datetime now = TimeCurrent();
+   const double botDailyPnl = MbBotDailyPnl(g_gold.magic, g_silver.magic, now);
+   MbGuardEvaluate(g_guard, g_account, equity, botDailyPnl, marginLevel, marginUsage, now);
 
    const bool tester = (bool)MQLInfoInteger(MQL_TESTER);
    const bool leaseOk = MbLicenseAllowsEntries(g_license, TimeCurrent(), tester);

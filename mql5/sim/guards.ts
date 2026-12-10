@@ -329,3 +329,48 @@ export function latencyP95(samples: number[]): number {
   const idx = Math.min(sorted.length - 1, Math.ceil(sorted.length * 0.95) - 1);
   return sorted[idx]!;
 }
+
+/** Broker calendar day start (UTC mirror of MbBrokerDayStart). */
+export function brokerDayStartMs(nowMs: number): number {
+  const d = new Date(nowMs);
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+}
+
+export type BotDeal = {
+  magic: number;
+  profit: number;
+  swap?: number;
+  commission?: number;
+  fee?: number;
+  timeMs: number;
+  type?: "buy" | "sell" | "balance";
+};
+
+export type BotOpenPosition = {
+  magic: number;
+  profit: number;
+  swap?: number;
+};
+
+/** Combined bot realized + open P&L since broker-day start (SPEC AccountDailyLossLimitPct). */
+export function botDailyPnl(input: {
+  magics: number[];
+  nowMs: number;
+  closedDeals: BotDeal[];
+  openPositions: BotOpenPosition[];
+}): number {
+  const dayStart = brokerDayStartMs(input.nowMs);
+  const owned = new Set(input.magics);
+  let sum = 0;
+  for (const deal of input.closedDeals) {
+    if (!owned.has(deal.magic)) continue;
+    if (deal.timeMs < dayStart || deal.timeMs > input.nowMs) continue;
+    if (deal.type === "balance") continue;
+    sum += deal.profit + (deal.swap ?? 0) + (deal.commission ?? 0) + (deal.fee ?? 0);
+  }
+  for (const pos of input.openPositions) {
+    if (!owned.has(pos.magic)) continue;
+    sum += pos.profit + (pos.swap ?? 0);
+  }
+  return sum;
+}

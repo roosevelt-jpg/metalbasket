@@ -29,6 +29,11 @@ Engineering scaffolding for SPEC sessions **1–22** is on `main`. Buy guide: **
 | Telegram signals group join + kick on expiry + bot pause | Done (dry-run); `pnpm jobs:access-expiry` |
 | Admin Stripe Payment Link + USDT wallet/QR/network checkout | Done; `docs/CHECKOUT.md` |
 | Volatile regime presets for gold + silver (ATR overlay) | Done (sim + Config.mqh); `docs/METALBASKET_CORE.md` |
+| AutoVolatileRegime wired in EA `OnTimer` | Done (`Volatility.mqh`); `d6fa0cd` |
+| Dashboard MaxPositions + MinSignalScore | Done (account settings + seed bounds) |
+| Silver Asia / wider rollover / news gates | Done (`Calendar.mqh` + `sim/guards.ts`) |
+| Forward-test + Telegram/Stripe/USDT ops checklists | Done; `docs/FORWARD_TEST.md`, `docs/OPERATIONS.md` |
+| Bot daily P&L into AccountGuard (not stubbed 0) | Done (`PnL.mqh` + sim `botDailyPnl`) |
 
 ## Still partial
 
