@@ -25,6 +25,7 @@ export const STEP_UP_WINDOW_MS = 5 * 60 * 1000;
 
 export function isPublicPath(pathname: string): boolean {
   if (pathname.startsWith("/api/auth")) return true;
+  if (pathname === "/api/webhooks/stripe") return true;
   return PUBLIC_PREFIXES.some((prefix) => pathname === prefix || (prefix !== "/" && pathname.startsWith(`${prefix}/`)));
 }
 
