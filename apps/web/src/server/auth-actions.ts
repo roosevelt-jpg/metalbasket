@@ -8,7 +8,7 @@ import { Secret, TOTP } from "otpauth";
 import { z } from "zod";
 import { signIn } from "@/auth";
 import { auth } from "@/auth";
-import { allow } from "./rate-limit";
+import { allow, AUTH_LIMIT } from "./rate-limit";
 
 const emailSchema = z.string().trim().email();
 
@@ -30,7 +30,7 @@ export async function startGoogleSignIn() {
 export async function sendMagicLink(email: string): Promise<{ ok: false; error: string } | undefined> {
   const parsed = emailSchema.safeParse(email);
   if (!parsed.success) return { ok: false, error: "Enter a valid email." };
-  if (!allow(`signin:${parsed.data.toLowerCase()}`, 5, 10 * 60 * 1000)) {
+  if (!allow(`signin:${parsed.data.toLowerCase()}`, AUTH_LIMIT.limit, AUTH_LIMIT.windowMs)) {
     return { ok: false, error: "Too many attempts, try again in 10 minutes" };
   }
   try {
@@ -61,7 +61,7 @@ export async function signUp(input: {
   const parsed = signupSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: "Accept each document and choose a country." };
   const email = parsed.data.email.toLowerCase();
-  if (!allow(`signup:${email}`, 5, 10 * 60 * 1000)) {
+  if (!allow(`signup:${email}`, AUTH_LIMIT.limit, AUTH_LIMIT.windowMs)) {
     return { ok: false, error: "Too many attempts, try again in 10 minutes" };
   }
   const blockedSetting = await prisma.appSetting.findUnique({ where: { key: "BLOCKED_COUNTRIES" } });

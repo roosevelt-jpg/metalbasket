@@ -13,11 +13,18 @@ import type { Role } from "@metalbasket/db";
 import { NOTIFICATION_TYPES } from "@metalbasket/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { allow, SUPPORT_LIMIT } from "./rate-limit";
 
 async function actor() {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
   return { userId: session.user.id, role: session.user.role as Role, email: session.user.email };
+}
+
+function limitSupport(userId: string) {
+  if (!allow(`support:${userId}`, SUPPORT_LIMIT.limit, SUPPORT_LIMIT.windowMs)) {
+    throw new Error("Too many attempts, try again in 10 minutes");
+  }
 }
 
 export async function markRead(formData: FormData) {
@@ -42,6 +49,7 @@ export async function savePreference(formData: FormData) {
 
 export async function createTicket(formData: FormData) {
   const user = await actor();
+  limitSupport(user.userId);
   const accountId = String(formData.get("tradingAccountId") ?? "");
   const ticket = await openTicket({
     actor: user,
@@ -56,6 +64,7 @@ export async function createTicket(formData: FormData) {
 
 export async function postTicketMessage(formData: FormData) {
   const user = await actor();
+  limitSupport(user.userId);
   const ticketId = String(formData.get("ticketId") ?? "");
   await replyTicket({
     actor: user,

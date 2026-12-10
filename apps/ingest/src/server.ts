@@ -9,7 +9,10 @@ for (const envFile of ["../../.env", "../../packages/db/.env"]) {
 }
 
 const port = Number(process.env.INGEST_PORT ?? 4000);
-const app = createApp(prismaStore(), { redis: !process.env.REDIS_URL?.includes("dummy") });
+const app = createApp(prismaStore(), {
+  redis: !process.env.REDIS_URL?.includes("dummy"),
+  logger: true,
+});
 
 app
   .listen({ port, host: "127.0.0.1" })

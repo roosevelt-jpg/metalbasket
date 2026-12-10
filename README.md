@@ -19,7 +19,9 @@ pnpm typecheck
 pnpm test
 ```
 
-Web: `http://127.0.0.1:3000`. Ingest: `http://127.0.0.1:4000/healthz`.
+Web: `http://127.0.0.1:3000`. Ingest: `http://127.0.0.1:4000/healthz`. Web health: `http://127.0.0.1:3000/api/healthz`.
+
+Security and ops: `docs/SECURITY_CHECKLIST.md`, `docs/OPERATIONS.md`. Database dumps: `./scripts/backup-db.sh`.
 
 ## Sample data
 

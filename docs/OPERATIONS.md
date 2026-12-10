@@ -1,0 +1,49 @@
+# Operations runbooks
+
+`HOSTED_PLAN_ENABLED` stays false. No live trades from the platform.
+
+## Kill switch
+
+1. Sign in as admin with TOTP.
+2. Open `/admin`.
+3. Enter a reason and press **Pause all bots**.
+4. Confirm the red banner and an audit row (`KILL_SWITCH`).
+5. The next EA heartbeat envelope has `runState.fleetPaused: true`.
+6. Release the same way with a reason. Audit again.
+
+## Ingest outage
+
+1. Check `GET http://127.0.0.1:4000/healthz` and `GET http://127.0.0.1:3000/api/healthz`.
+2. Check Postgres and Redis: `pg_isready`, `redis-cli ping`.
+3. Restart ingest: `pnpm --filter @metalbasket/ingest dev`.
+4. Users will see Offline after five minutes; the offline detector sends at most one alert per account per six hours.
+5. When ingest returns, heartbeats resume; events are accepted with idempotent `eventId`s.
+
+## Bad EA release rollback
+
+1. Stop distributing the new EA build (download URLs / checksum page).
+2. Tell users to reinstall the previous checksummed build from the setup guide.
+3. Kill switch if the bad build misbehaves on entries.
+4. Record the incident in the audit log and a support announcement.
+
+## Data breach response
+
+1. Rotate `APP_ENCRYPTION_KEY` / `APP_ENCRYPTION_KEY_ID` and `AUTH_SECRET` in the host secret manager.
+2. Revoke paired devices for affected users (`/admin/accounts/[id]`).
+3. Force sign-out by invalidating sessions (delete `Session` rows for affected users).
+4. Preserve audit logs. Do not delete evidence.
+5. Notify affected users from Support. Do not ask for MT5 passwords.
+6. Restore from the latest verified backup only if integrity is lost (`scripts/restore-db-dry-run.sh` first).
+
+## Backups
+
+```bash
+./scripts/backup-db.sh
+./scripts/restore-db-dry-run.sh
+```
+
+Dumps land in `backups/` (gitignored). Schedule `backup-db.sh` daily on the host. Managed Postgres PITR should be enabled before launch.
+
+## Sentry
+
+Leave `SENTRY_DSN` empty or `dummy` in local and CI. The adapters log `[sentry-disabled]` and make no network call. Set a real DSN only in the host secret manager and install `@sentry/nextjs` / `@sentry/node` when going live.
