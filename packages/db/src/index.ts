@@ -90,3 +90,17 @@ export {
   recordBreakGlass,
   rehomeInstancesAfterHostLoss,
 } from "./fleet-ops.js";
+export {
+  confirmTelegramLink,
+  createTelegramLinkCode,
+  dispatchTradeEventToTelegram,
+  formatTradeEventMessage,
+  handleTelegramUpdate,
+  loadDailyPnlCalendar,
+  notifyTelegram,
+  sendTelegramMessage,
+  telegramBotConfigured,
+  telegramBotUsername,
+  unlinkTelegram,
+  verifyTelegramWebhookSecret,
+} from "./telegram.js";

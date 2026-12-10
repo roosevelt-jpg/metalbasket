@@ -60,6 +60,7 @@ SPEC: Windows Server 2022, ~8 vCPU / 32 GB / 256 GB SSD, region with **lowest MT
 | Service | Sign up | Env | Used for |
 | --- | --- | --- | --- |
 | **Sentry** | [sentry.io](https://sentry.io) | `SENTRY_DSN`, `SENTRY_ENVIRONMENT` | Error tracking (empty/dummy disables send) |
+| **Telegram Bot API** | [@BotFather](https://t.me/BotFather) (free) | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, optional `TELEGRAM_WEBHOOK_SECRET` | Scalp/signal push alerts; webhook → `/api/telegram/webhook` — `docs/TELEGRAM.md` |
 
 ### Hosted-only (later)
 

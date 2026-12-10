@@ -25,6 +25,7 @@ Engineering scaffolding for SPEC sessions **1–22** is on `main`. Buy guide: **
 | Daily retention shred cron entry | `pnpm jobs:retention-shred` |
 | Credential leak scan | `./scripts/scan-credential-leaks.sh` |
 | Infra + API buy list | `docs/INFRA_BUY.md` |
+| Telegram subscribe + scalp push + daily P&L calendar | Done (dry-run without real bot token); `docs/TELEGRAM.md` |
 
 ## Still partial
 
@@ -36,4 +37,4 @@ Engineering scaffolding for SPEC sessions **1–22** is on `main`. Buy guide: **
 
 ## Your next purchases (short)
 
-See **`docs/INFRA_BUY.md`**. Short version: Vercel + Fly/Railway + Neon + Upstash + Resend + Google OAuth + Stripe (test→live) + Sentry; Windows fleet + KMS only after legal for hosted.
+See **`docs/INFRA_BUY.md`**. Short version: Vercel + Fly/Railway + Neon + Upstash + Resend + Google OAuth + Stripe (test→live) + Sentry + Telegram BotFather; Windows fleet + KMS only after legal for hosted.

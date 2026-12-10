@@ -5,14 +5,21 @@ import { prisma } from "./index.js";
 
 export const OFFLINE_COOLDOWN_MS = 6 * 60 * 60 * 1000;
 
-const DEFAULTS: Record<string, { inApp: boolean; email: boolean }> = {
-  ACCOUNT_OFFLINE: { inApp: true, email: true },
-  BACK_ONLINE: { inApp: true, email: false },
-  BASKET_CLOSED: { inApp: false, email: false },
-  TICKET_REPLY: { inApp: true, email: true },
-  ANNOUNCEMENT: { inApp: true, email: false },
-  INSTANCE_DEGRADED: { inApp: true, email: true },
-  HOSTING_GRACE_REMINDER: { inApp: true, email: true },
+const DEFAULTS: Record<string, { inApp: boolean; email: boolean; telegram: boolean }> = {
+  ACCOUNT_OFFLINE: { inApp: true, email: true, telegram: true },
+  BACK_ONLINE: { inApp: true, email: false, telegram: false },
+  BASKET_CLOSED: { inApp: false, email: false, telegram: true },
+  BASKET_OPENED: { inApp: false, email: false, telegram: true },
+  SIGNAL_SCORED: { inApp: false, email: false, telegram: true },
+  POSITION_FILLED: { inApp: false, email: false, telegram: true },
+  POSITION_ADDED: { inApp: false, email: false, telegram: true },
+  GUARD_TRIPPED: { inApp: true, email: true, telegram: true },
+  HALTED: { inApp: true, email: true, telegram: true },
+  ENTRY_BLOCKED: { inApp: false, email: false, telegram: true },
+  TICKET_REPLY: { inApp: true, email: true, telegram: false },
+  ANNOUNCEMENT: { inApp: true, email: false, telegram: true },
+  INSTANCE_DEGRADED: { inApp: true, email: true, telegram: true },
+  HOSTING_GRACE_REMINDER: { inApp: true, email: true, telegram: false },
 };
 
 export const NOTIFICATION_TYPES = Object.keys(DEFAULTS);
@@ -42,7 +49,7 @@ export async function notify(input: {
   const saved = await prisma.notificationPreference.findUnique({
     where: { userId_type: { userId: input.userId, type: input.type } },
   });
-  const pref = saved ?? DEFAULTS[input.type] ?? { inApp: true, email: false };
+  const pref = saved ?? DEFAULTS[input.type] ?? { inApp: true, email: false, telegram: false };
   const rows = [];
   if (pref.inApp) {
     rows.push(
@@ -59,6 +66,10 @@ export async function notify(input: {
         data: { ...input, link: input.link ?? null, channel: "EMAIL" },
       }),
     );
+  }
+  if (pref.telegram) {
+    const { notifyTelegram } = await import("./telegram.js");
+    await notifyTelegram(input);
   }
   return rows;
 }
@@ -124,12 +135,20 @@ export async function saveNotificationPreference(input: {
   type: string;
   inApp: boolean;
   email: boolean;
+  telegram?: boolean;
 }) {
   if (!NOTIFICATION_TYPES.includes(input.type)) throw new Error("Unknown notification type.");
+  const telegram = input.telegram ?? DEFAULTS[input.type]?.telegram ?? false;
   return prisma.notificationPreference.upsert({
     where: { userId_type: { userId: input.userId, type: input.type } },
-    create: input,
-    update: { inApp: input.inApp, email: input.email },
+    create: {
+      userId: input.userId,
+      type: input.type,
+      inApp: input.inApp,
+      email: input.email,
+      telegram,
+    },
+    update: { inApp: input.inApp, email: input.email, telegram },
   });
 }
 

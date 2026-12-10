@@ -43,6 +43,7 @@ export async function savePreference(formData: FormData) {
     type,
     inApp: formData.get("inApp") === "on",
     email: formData.get("email") === "on",
+    telegram: formData.get("telegram") === "on",
   });
   revalidatePath("/app/notifications");
 }

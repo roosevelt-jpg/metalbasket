@@ -118,6 +118,7 @@ enum NotificationSeverity {
 enum NotificationChannel {
   IN_APP
   EMAIL
+  TELEGRAM
 }
 
 enum TicketStatus {
@@ -232,6 +233,11 @@ model User {
   totpLockedUntil    DateTime?
   recoveryCodeHashes String[]   @default([])
   lastLoginAt        DateTime?
+  telegramChatId     String?    @unique
+  telegramUsername   String?
+  telegramLinkedAt   DateTime?
+  telegramLinkCode   String?    @unique
+  telegramLinkExpiresAt DateTime?
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
 
@@ -626,12 +632,13 @@ model Notification {
 }
 
 model NotificationPreference {
-  id     String  @id @default(cuid())
-  userId String
-  type   String
-  inApp  Boolean @default(true)
-  email  Boolean @default(true)
-  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id       String  @id @default(cuid())
+  userId   String
+  type     String
+  inApp    Boolean @default(true)
+  email    Boolean @default(true)
+  telegram Boolean @default(true)
+  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, type])
 }

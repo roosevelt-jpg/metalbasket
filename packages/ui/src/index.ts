@@ -19,3 +19,4 @@ export {
 export { Stepper } from "./stepper.js";
 export { DataTable } from "./table.js";
 export { ToastProvider, useToast } from "./toast.js";
+export { PnlCalendar, type PnlCalendarDay } from "./pnl-calendar.js";

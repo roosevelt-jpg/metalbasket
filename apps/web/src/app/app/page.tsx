@@ -1,14 +1,35 @@
 import { auth } from "@/auth";
-import { loadDashboard } from "@metalbasket/db";
-import { Banner, EmptyState, EquityChart, LinkHealth, PnLText, RiskMeter, StatCard, StateBadge } from "@metalbasket/ui";
+import { loadDailyPnlCalendar, loadDashboard } from "@metalbasket/db";
+import {
+  Banner,
+  EmptyState,
+  EquityChart,
+  LinkHealth,
+  PnLText,
+  PnlCalendar,
+  RiskMeter,
+  StatCard,
+  StateBadge,
+} from "@metalbasket/ui";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LiveRefresh } from "./live-refresh";
 
-export default async function OverviewPage() {
+export default async function OverviewPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ year?: string; month?: string }>;
+}) {
   const session = await auth();
   if (!session?.user?.id) redirect("/login");
-  const accounts = await loadDashboard({ userId: session.user.id, role: session.user.role });
+  const params = await searchParams;
+  const now = new Date();
+  const year = Number(params.year) || now.getUTCFullYear();
+  const month = Number(params.month) || now.getUTCMonth() + 1;
+  const [accounts, calendar] = await Promise.all([
+    loadDashboard({ userId: session.user.id, role: session.user.role }),
+    loadDailyPnlCalendar({ userId: session.user.id, role: session.user.role, year, month }),
+  ]);
   const account = accounts[0];
   if (!account) {
     return (
@@ -17,6 +38,10 @@ export default async function OverviewPage() {
       </div>
     );
   }
+  const prevMonth = month === 1 ? 12 : month - 1;
+  const prevYear = month === 1 ? year - 1 : year;
+  const nextMonth = month === 12 ? 1 : month + 1;
+  const nextYear = month === 12 ? year + 1 : year;
   return (
     <div className={account.notice?.grey ? "opacity-70" : undefined}>
       {account.sampleData ? <SampleBanner /> : null}
@@ -27,6 +52,9 @@ export default async function OverviewPage() {
         <LinkHealth lastSeenAt={account.lastSeenAt} />
         <StateBadge state={account.guardState ?? "OFFLINE"} />
         <LiveRefresh accountId={account.id} initialEquity={account.equity} />
+        <Link href="/app/telegram" className="text-sm text-[var(--text-muted)]">
+          Telegram alerts
+        </Link>
       </div>
       {!account.paired ? (
         <div className="px-4">
@@ -50,6 +78,19 @@ export default async function OverviewPage() {
       </div>
       <div className="px-4 py-4">
         <EquityChart data={account.chart} />
+      </div>
+      <div className="space-y-3 px-4 py-2">
+        <div className="flex flex-wrap gap-3 text-sm">
+          <Link href={`/app?year=${prevYear}&month=${prevMonth}`}>← Previous month</Link>
+          <Link href={`/app?year=${nextYear}&month=${nextMonth}`}>Next month →</Link>
+        </div>
+        <PnlCalendar
+          year={calendar.year}
+          month={calendar.month}
+          days={calendar.days}
+          sampleData={calendar.sampleData}
+          totals={calendar.totals}
+        />
       </div>
       <div className="px-4 pb-8 text-sm">
         <Link href="/app/history">View all baskets</Link>

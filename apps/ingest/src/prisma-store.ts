@@ -1,4 +1,9 @@
-import { applySettingsVersion, buildControlEnvelope, prisma } from "@metalbasket/db";
+import {
+  applySettingsVersion,
+  buildControlEnvelope,
+  dispatchTradeEventToTelegram,
+  prisma,
+} from "@metalbasket/db";
 import { decryptString, encryptString, hashPairingCode } from "@metalbasket/shared/crypto";
 import type { HeartbeatBody, IngestEvent, IngestStore, Pairing } from "./store.js";
 
@@ -118,6 +123,11 @@ export function prismaStore(): IngestStore {
             await applySettingsVersion(device.tradingAccountId, version).catch(() => undefined);
           }
         }
+        await dispatchTradeEventToTelegram({
+          tradingAccountId: device.tradingAccountId,
+          type: event.type,
+          data: (event.data as Record<string, unknown> | null) ?? null,
+        }).catch(() => undefined);
         max = Math.max(max, event.seq);
       }
       return max;
