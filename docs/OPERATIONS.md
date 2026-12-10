@@ -40,10 +40,13 @@
 ```bash
 ./scripts/backup-db.sh
 ./scripts/restore-db-dry-run.sh
+./scripts/check-postgres-pitr.sh
 ```
 
-Dumps land in `backups/` (gitignored). Schedule `backup-db.sh` daily on the host. Managed Postgres PITR should be enabled before launch.
+Dumps land in `backups/` (gitignored). Schedule `backup-db.sh` daily on the host.
+
+Point-in-time recovery: before launch, enable continuous backup / PITR on the managed Postgres provider (RDS, Cloud SQL, or Neon). Locally, `check-postgres-pitr.sh` reports `wal_level` and `archive_mode`. Dump/restore covers day-level recovery; PITR covers the gap between dumps.
 
 ## Sentry
 
-Leave `SENTRY_DSN` empty or `dummy` in local and CI. The adapters log `[sentry-disabled]` and make no network call. Set a real DSN only in the host secret manager and install `@sentry/nextjs` / `@sentry/node` when going live.
+`@sentry/nextjs` and `@sentry/node` are installed. Leave `SENTRY_DSN` empty or `dummy` in local and CI so `enabled: false` and nothing is sent. Set a real DSN only in the host secret manager.

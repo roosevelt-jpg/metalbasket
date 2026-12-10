@@ -1,16 +1,19 @@
 import type { NextConfig } from "next";
-import { securityHeaders } from "./src/lib/security-headers";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   transpilePackages: ["@metalbasket/ui", "@metalbasket/shared", "@metalbasket/emails"],
   serverExternalPackages: ["@prisma/client", "@metalbasket/db"],
+  // CSP with per-request nonces is set in middleware only, so it is not duplicated here.
   async headers() {
-    const base = securityHeaders();
     return [
       {
         source: "/:path*",
-        headers: Object.entries(base).map(([key, value]) => ({ key, value })),
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+        ],
       },
     ];
   },

@@ -1,6 +1,4 @@
-type SentryLike = {
-  captureException: (error: unknown, hint?: { extra?: Record<string, unknown> }) => void;
-};
+import * as Sentry from "@sentry/node";
 
 export function sentryEnabled(): boolean {
   const dsn = process.env.SENTRY_DSN ?? "";
@@ -12,10 +10,18 @@ export async function captureException(error: unknown, context?: Record<string, 
     console.error("[sentry-disabled]", context ?? {}, error);
     return;
   }
-  try {
-    const Sentry = (await import(/* webpackIgnore: true */ "@sentry/node")) as SentryLike;
-    Sentry.captureException(error, { extra: context });
-  } catch {
-    console.error("[sentry-import-failed]", error);
+  Sentry.captureException(error, { extra: context });
+}
+
+export function initIngestSentry(): void {
+  if (!sentryEnabled()) {
+    Sentry.init({ dsn: undefined, enabled: false });
+    return;
   }
+  Sentry.init({
+    dsn: process.env.SENTRY_DSN,
+    environment: process.env.SENTRY_ENVIRONMENT ?? "development",
+    tracesSampleRate: 0.1,
+    enabled: true,
+  });
 }

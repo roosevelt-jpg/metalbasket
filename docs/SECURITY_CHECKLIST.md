@@ -4,28 +4,28 @@ Tick only with evidence. `HOSTED_PLAN_ENABLED` stays false.
 
 | Item | Status | Evidence |
 | --- | --- | --- |
-| Security headers: CSP, HSTS, X-Frame-Options DENY | Done | `apps/web/src/lib/security-headers.ts`; vitest; response headers on `/` |
+| Security headers: CSP, HSTS, X-Frame-Options DENY | Done | Middleware CSP with per-request nonce + `strict-dynamic`; vitest; response headers on `/` |
+| Script CSP without `'unsafe-inline'` | Done | `securityHeaders(nonce)` omits script `'unsafe-inline'`; root layout reads `x-nonce` so Next attaches it |
 | Rate limits on auth (5 / 10 min) | Done | `AUTH_LIMIT` in `apps/web/src/server/rate-limit.ts` |
 | Rate limits on support (10 / 10 min) | Done | Applied in `support-actions.ts` |
 | Device and TOTP secrets encrypted AES-256-GCM | Done | `packages/shared/src/crypto.ts` + crypto tests |
 | Pairing codes stored as SHA-256 only | Done | `hashPairingCode` |
 | No MT5 password input in the web app | Done | `password-scan.test.ts` |
 | Hosted credential column is ciphertext only | Done | Prisma `HostedCredential.ciphertext` (hosted plan off) |
-| Sentry wiring, no call when DSN empty/dummy | Done | `apps/web/src/lib/sentry.ts`, `apps/ingest/src/sentry.ts` |
+| Sentry packages installed; no call when DSN empty/dummy | Done | `@sentry/nextjs`, `@sentry/node`; `enabled: false` without a real DSN |
 | Daily DB backup script | Done | `scripts/backup-db.sh` |
 | Restore dry-run script | Done | `scripts/restore-db-dry-run.sh` |
+| PITR readiness check | Done | `scripts/check-postgres-pitr.sh` (launch still needs managed PITR) |
 | Ingest load test 1,000 terminals, p95 under 200 ms | Done | `apps/ingest/src/load.test.ts` |
+| Redis replay path tested | Done | `apps/ingest/src/redis.test.ts` (SET NX + heartbeat 409) |
 | `/healthz` on web and ingest | Done | `/api/healthz`, ingest `/healthz` |
 | CSRF on mutations | Done | Next.js Server Actions origin check |
 | Prisma parameterised queries only | Done | No raw SQL with string concat for user input |
 | Lockfile committed | Done | `pnpm-lock.yaml` |
 | `pnpm audit` in CI | Done | CI step (see workflow) |
-| No live Stripe / chain / Resend calls with dummy keys | Done | Existing guards; session 17 does not add live calls |
+| No live Stripe / chain / Resend calls with dummy keys | Done | Existing guards |
 
-## Gaps
+## Remaining out of scope
 
-- Nonce-only CSP (drop `'unsafe-inline'` for scripts) needs Next script noncing wired end-to-end.
-- Real Sentry DSN and `@sentry/nextjs` / `@sentry/node` packages are not installed until a host secret is present; the adapter no-ops without a DSN.
-- Point-in-time recovery depends on the managed Postgres provider; the local script is dump/restore only.
-- Redis replay path for ingest remains lightly covered outside the memory-store contract tests.
-- MQL5 EA and hosted plan security items are out of scope until sessions 9–12 / 19–22.
+- MQL5 EA and hosted plan security items wait for sessions 9–12 / 19–22.
+- Managed Postgres PITR must be switched on in the production provider before launch; local archive_mode may stay off.

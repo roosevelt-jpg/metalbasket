@@ -1,14 +1,24 @@
 /**
  * Shared response headers for the Next app.
- * Script CSP keeps 'unsafe-inline' so App Router bundles load until every
- * script tag is nonced end-to-end. The request nonce is still set on the
- * response as x-nonce for the next hardening pass.
+ * When a nonce is provided, script-src uses that nonce and strict-dynamic
+ * (no 'unsafe-inline' for scripts). Dev keeps 'unsafe-eval' for HMR.
  */
 export function securityHeaders(nonce?: string): Record<string, string> {
+  const isDev = process.env.NODE_ENV === "development";
+  const scriptSrc = nonce
+    ? [
+        "script-src",
+        "'self'",
+        `'nonce-${nonce}'`,
+        "'strict-dynamic'",
+        ...(isDev ? ["'unsafe-eval'"] : []),
+      ].join(" ")
+    : `script-src 'self'${isDev ? " 'unsafe-inline' 'unsafe-eval'" : ""}`;
+
   const headers: Record<string, string> = {
     "Content-Security-Policy": [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      scriptSrc,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
       "font-src 'self' data:",
