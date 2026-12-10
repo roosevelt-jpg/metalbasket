@@ -31,6 +31,18 @@ export {
 } from "./admin.js";
 export type { ControlEnvelope } from "./admin.js";
 export { applySettingsVersion, confirmGoLive, goLiveEligibility, issueCommand, saveSettings } from "./controls.js";
+export {
+  detectOfflineAccounts,
+  loadTicket,
+  markNotificationsRead,
+  NOTIFICATION_TYPES,
+  notify,
+  openTicket,
+  publishAnnouncement,
+  replyTicket,
+  resolveTicket,
+  saveNotificationPreference,
+} from "./notify.js";
 export { loadDashboard, loadOneAccount } from "./dashboard.js";
 export type { DashboardAccount } from "./dashboard.js";
 export {

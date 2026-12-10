@@ -12,6 +12,8 @@ const items = [
   { href: "/admin/users", label: "Users" },
   { href: "/admin/fleet", label: "Fleet" },
   { href: "/admin/performance", label: "Performance" },
+  { href: "/admin/support", label: "Support" },
+  { href: "/admin/announcements", label: "Announcements" },
   { href: "/admin/referral", label: "Referral" },
   { href: "/admin/settings", label: "Settings" },
   { href: "/admin/audit", label: "Audit log" },
@@ -22,7 +24,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!session?.user?.id) redirect("/login");
   if (session.user.role !== "ADMIN" && session.user.role !== "SUPPORT") redirect("/");
   const fleet = await prisma.fleetControl.findUnique({ where: { id: "singleton" } });
-  const visible = session.user.role === "ADMIN" ? items : items.filter((item) => item.href !== "/admin/referral" && item.href !== "/admin/settings");
+  const visible =
+    session.user.role === "ADMIN"
+      ? items
+      : items.filter((item) => !["/admin/referral", "/admin/settings", "/admin/announcements"].includes(item.href));
   return (
     <AppShell items={visible} title="MetalBasket" badge="Admin" mobileItems={visible.slice(0, 5)}>
       {fleet?.killSwitchActive ? (
