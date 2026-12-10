@@ -1,3 +1,4 @@
 export const packageName = "@metalbasket/shared" as const;
 
-export { decryptString, encryptString, hashPairingCode, loadEncryptionKey } from "./crypto.js";
+export { decideAccess, isPublicPath, isStepUpFresh, STEP_UP_WINDOW_MS } from "./authz.js";
+export type { AccessDecision, AppRole } from "./authz.js";

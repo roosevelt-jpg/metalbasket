@@ -228,6 +228,8 @@ model User {
   status             UserStatus @default(ONBOARDING)
   totpSecretEnc      String?
   totpEnabled        Boolean    @default(false)
+  totpFailedAttempts Int        @default(0)
+  totpLockedUntil    DateTime?
   recoveryCodeHashes String[]   @default([])
   lastLoginAt        DateTime?
   createdAt          DateTime   @default(now())

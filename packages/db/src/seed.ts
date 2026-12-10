@@ -1,4 +1,4 @@
-import { encryptString, hashPairingCode } from "@metalbasket/shared";
+import { encryptString, hashPairingCode } from "@metalbasket/shared/crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "./index.js";
 
