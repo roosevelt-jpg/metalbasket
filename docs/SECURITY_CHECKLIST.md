@@ -27,5 +27,5 @@ Tick only with evidence. `HOSTED_PLAN_ENABLED` stays false.
 
 ## Remaining out of scope
 
-- Sessions 19–21 hosted scaffolding is flag-gated with no password UI; real Windows Packer/host and session 22 hardening still open; `HOSTED_PLAN_ENABLED` stays false.
+- Sessions 19–22 hosted scaffolding is flag-gated; run `./scripts/scan-credential-leaks.sh`. Real Windows fleet, external pen test, and legal sign-off remain open (`docs/HOSTED_DOD.md`). `HOSTED_PLAN_ENABLED` stays false.
 - Managed Postgres PITR must be switched on in the production provider before launch; local archive_mode may stay off.

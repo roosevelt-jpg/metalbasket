@@ -78,3 +78,8 @@ export {
   listHostsForAdmin,
   loadHostedStatus,
 } from "./hosting.js";
+export {
+  recommendHostCapacity,
+  recordBreakGlass,
+  rehomeInstancesAfterHostLoss,
+} from "./fleet-ops.js";

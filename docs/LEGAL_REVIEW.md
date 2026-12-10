@@ -34,6 +34,7 @@ Counsel must answer these before live users. This file is an engineering brief, 
 2. Do broker client terms forbid sharing login credentials with a third party?
 3. Approve a separate, versioned hosted authorisation consent and disconnect / crypto-shred rules.
 4. Record written sign-off here before flipping `HOSTED_PLAN_ENABLED`.
+5. Close Open rows in `docs/HOSTED_DOD.md` (pen test + live fleet evidence) before enablement.
 
 ## Sign-off log
 

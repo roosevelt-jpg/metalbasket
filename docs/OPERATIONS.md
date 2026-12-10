@@ -63,8 +63,33 @@ Point-in-time recovery: before launch, enable continuous backup / PITR on the ma
 
 `@sentry/nextjs` and `@sentry/node` are installed. Leave `SENTRY_DSN` empty or `dummy` in local and CI so `enabled: false` and nothing is sent. Set a real DSN only in the host secret manager.
 
+## Hosted host-loss drill (scaffold)
+
+`HOSTED_PLAN_ENABLED` stays false. On a real fleet:
+
+1. Confirm N+1 spare host is `HEALTHY` with free capacity.
+2. Admin runs rehome (`rehomeInstancesAfterHostLoss`) from the failed host to the spare — or use Servers → Host detail Move once wired to UI.
+3. Failed host becomes `UNHEALTHY`; instances get `MOVE` jobs on the spare.
+4. Broker-side stops stay on the account; do not open the trading UI.
+5. Verify Connected on the spare; record audit `HOST_LOSS_REHOME`.
+6. Sim evidence: `pnpm --filter @metalbasket/db test -- fleet-ops.test.ts`.
+
+## Bastion / break-glass
+
+1. No inbound RDP from the internet. Use bastion + MFA + JIT only.
+2. Record the session. Do not open MT5 trading UI; do not decrypt credentials.
+3. Call `recordBreakGlass` (or equivalent admin action) with a reason.
+4. Details: `docs/HOSTED_HARDENING.md`.
+
+## Credential leak scan
+
+```bash
+./scripts/scan-credential-leaks.sh
+```
+
 ## Launch prep
 
 - Forward-test protocol: `docs/FORWARD_TEST.md`
 - Launch gate status: `docs/LAUNCH_GATE.md`
+- Hosted DoD: `docs/HOSTED_DOD.md`
 - Counsel brief: `docs/LEGAL_REVIEW.md`
