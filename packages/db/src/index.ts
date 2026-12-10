@@ -66,7 +66,6 @@ export {
 } from "./hosted.js";
 export {
   applyHostingCheckoutCompleted,
-  applyHostingSafeStop,
   cancelHostingSubscription,
   chooseRunPlan,
   connectHostedAccount,
@@ -78,6 +77,14 @@ export {
   listHostsForAdmin,
   loadHostedStatus,
 } from "./hosting.js";
+export {
+  alertInstanceDegraded,
+  applyHostingSafeStop,
+  confirmUsdtHostingInvoice,
+  runHostingStripeClock,
+  shredLapsedHostedCredentials,
+} from "./hosting-billing.js";
+export type { HostingClockEvent } from "./hosting-billing.js";
 export {
   recommendHostCapacity,
   recordBreakGlass,

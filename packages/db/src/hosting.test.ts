@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
-  applyHostingSafeStop,
   cancelHostingSubscription,
   chooseRunPlan,
   connectHostedAccount,
@@ -11,6 +10,7 @@ import {
   issueUsdtHostingInvoice,
   loadHostedStatus,
 } from "./hosting.js";
+import { applyHostingSafeStop } from "./hosting-billing.js";
 import { prisma } from "./index.js";
 import { storeHostedCredential, ensureHostedInstance } from "./hosted.js";
 

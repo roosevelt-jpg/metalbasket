@@ -246,33 +246,6 @@ export async function cancelHostingSubscription(input: {
   return updated;
 }
 
-/** After grace lapses: safe-stop (pause entries via DEPROVISION job once flat policy). */
-export async function applyHostingSafeStop(input: {
-  tradingAccountId: string;
-  actorId?: string;
-}) {
-  const instance = await prisma.hostedInstance.findUnique({
-    where: { tradingAccountId: input.tradingAccountId },
-  });
-  if (instance) {
-    await scheduleOrchestratorJob({
-      type: "DEPROVISION",
-      instanceId: instance.id,
-      hostId: instance.hostId ?? undefined,
-      createdById: input.actorId,
-    });
-    await prisma.hostedInstance.update({
-      where: { id: instance.id },
-      data: { status: "STOPPING" },
-    });
-  }
-  await prisma.hostingSubscription.updateMany({
-    where: { tradingAccountId: input.tradingAccountId },
-    data: { status: "SUSPENDED" },
-  });
-  return { stopped: true as const };
-}
-
 export async function disconnectHostedAccount(input: {
   tradingAccountId: string;
   userId: string;

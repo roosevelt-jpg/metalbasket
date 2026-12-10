@@ -11,6 +11,8 @@ const DEFAULTS: Record<string, { inApp: boolean; email: boolean }> = {
   BASKET_CLOSED: { inApp: false, email: false },
   TICKET_REPLY: { inApp: true, email: true },
   ANNOUNCEMENT: { inApp: true, email: false },
+  INSTANCE_DEGRADED: { inApp: true, email: true },
+  HOSTING_GRACE_REMINDER: { inApp: true, email: true },
 };
 
 export const NOTIFICATION_TYPES = Object.keys(DEFAULTS);

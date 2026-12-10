@@ -21,7 +21,7 @@ pnpm test
 
 Web: `http://127.0.0.1:3000`. Ingest: `http://127.0.0.1:4000/healthz`. Orchestrator (scaffold): `http://127.0.0.1:4100/healthz`. Host agent runs in sim mode by default (`HOST_AGENT_SIM=1`). Web health: `http://127.0.0.1:3000/api/healthz`.
 
-Security and ops: `docs/SECURITY_CHECKLIST.md`, `docs/OPERATIONS.md`. Launch prep: `docs/LAUNCH_GATE.md`, `docs/FORWARD_TEST.md`, `docs/LEGAL_REVIEW.md`. Hosted scaffold: `docs/HOSTED_ORCHESTRATOR.md`, `docs/HOST_AGENT.md`, `docs/HOSTED_UX.md`, `docs/HOSTED_HARDENING.md`, `docs/HOSTED_DOD.md`. Credential leak scan: `./scripts/scan-credential-leaks.sh`. EA tree: `mql5/` (`docs/METALLINK.md`, `docs/METALBASKET_CORE.md`, `docs/METALBASKET_GUARDS.md`, `docs/METALBASKET_REMOTE.md`, `docs/BACKEND_DOWN.md`). Packer stub: `infra/packer/`. Database dumps: `./scripts/backup-db.sh`. PITR check: `./scripts/check-postgres-pitr.sh`.
+Security and ops: `docs/SECURITY_CHECKLIST.md`, `docs/OPERATIONS.md`. Launch prep: `docs/LAUNCH_GATE.md`, `docs/FORWARD_TEST.md`, `docs/LEGAL_REVIEW.md`. Hosted scaffold: `docs/HOSTED_ORCHESTRATOR.md`, `docs/HOST_AGENT.md`, `docs/HOSTED_UX.md`, `docs/HOSTED_HARDENING.md`, `docs/HOSTED_DOD.md`. Known gaps: `docs/GAPS.md`. Risk / trade authority: `docs/RISK.md`. Credential leak scan: `./scripts/scan-credential-leaks.sh`. EA tree: `mql5/` (`docs/METALLINK.md`, `docs/METALBASKET_CORE.md`, `docs/METALBASKET_GUARDS.md`, `docs/METALBASKET_REMOTE.md`, `docs/BACKEND_DOWN.md`). Packer stub: `infra/packer/`. Database dumps: `./scripts/backup-db.sh`. PITR check: `./scripts/check-postgres-pitr.sh`.
 
 ## Sample data
 

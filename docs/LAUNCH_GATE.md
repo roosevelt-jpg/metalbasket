@@ -27,6 +27,7 @@ All items must be ticked before the first **live** user. Demo testing is allowed
 | Session 20 (host agent + golden image) | Done sim scaffolding; real Windows Packer/host unverified |
 | Session 21 (hosted UX + admin + billing) | Done scaffolding; password UI omitted while flag false |
 | Session 22 (hosted hardening) | Done sim checks + packet; live fleet/pen test/legal open |
+| Post-22 gap fixes (billing clock, shred, alerts, RISK/GAPS) | Done (sim); external blockers listed in `docs/GAPS.md` |
 
 ## Declaring launch
 

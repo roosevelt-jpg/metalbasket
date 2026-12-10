@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | Provisioning submit → Connected under 3 minutes on demo | Open | Needs real Windows host (session 20 gap) |
 | Load test sets per-host `capacity` at peak volatility | Partial (sim) | `apps/host-agent/src/load.test.ts` recommends capacity under 60% CPU / 75% RAM for 40 sim terminals |
-| Watchdog restarts killed / frozen / disconnected; 3 failures → Degraded + alert | Partial (sim) | `load.test.ts` + `watchdog.test.ts`; alerting to users/admins still ops wiring |
+| Watchdog restarts killed / frozen / disconnected; 3 failures → Degraded + alert | Partial (sim) | Watchdog tests + `alertInstanceDegraded` notifies user/admin; live host still open |
 | Host-loss drill: re-provision on spare, stops intact, no duplicate baskets | Partial (sim) | `fleet-ops.test.ts` MOVE rehome; broker stops / basket dedupe need live demo |
 | Credential tests: no plaintext in DB/logs/Sentry/backups/API; web cannot decrypt; disconnect shreds | Partial | KMS tests + `credential-leak.test.ts` + `scan-credential-leaks.sh`; live Sentry/backup sample still ops |
 | Penetration test of fleet + credential flow | Open | Packet in `docs/HOSTED_HARDENING.md` |
@@ -18,10 +18,10 @@
 
 | Item | Status | Evidence |
 | --- | --- | --- |
-| Stripe test clock: renew / fail → grace / suspend / reactivate | Open | Helpers scaffolded in `hosting.ts`; no live Stripe clock |
-| USDT monthly invoice cycle with fixtures | Partial | `issueUsdtHostingInvoice` + tests; underpayment path not full E2E |
-| Suspension never force-closes positions | Partial | `applyHostingSafeStop` schedules DEPROVISION / STOPPING only |
-| Crypto-shred 30 days after lapse / on cancel | Partial | Immediate shred on disconnect; retention job not scheduled |
+| Stripe test clock: renew / fail → grace / suspend / reactivate | Partial (sim) | `runHostingStripeClock` + `hosting-billing.test.ts`; live Stripe test clock still open |
+| USDT monthly invoice cycle with fixtures | Partial (sim) | Underpayment rejected; full pay marks PAID — `confirmUsdtHostingInvoice` |
+| Suspension never force-closes positions | Done (sim) | Safe-stop issues `PAUSE` only + wait-until-flat; never `STOP_BASKET` |
+| Crypto-shred 30 days after lapse / on cancel | Done (job) | `shredLapsedHostedCredentials`; disconnect still shreds immediately |
 
 ## Enablement rule
 
