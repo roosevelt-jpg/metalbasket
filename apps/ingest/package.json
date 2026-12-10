@@ -12,7 +12,10 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "fastify": "^5.3.3"
+    "@metalbasket/db": "workspace:*",
+    "@metalbasket/shared": "workspace:*",
+    "fastify": "^5.3.3",
+    "zod": "3.24.2"
   },
   "devDependencies": {
     "@types/node": "^22.15.3",

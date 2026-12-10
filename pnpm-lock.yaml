@@ -20,9 +20,18 @@ importers:
 
   apps/ingest:
     dependencies:
+      '@metalbasket/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@metalbasket/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
       fastify:
         specifier: ^5.3.3
         version: 5.12.8
+      zod:
+        specifier: 3.24.2
+        version: 3.24.2
     devDependencies:
       '@types/node':
         specifier: ^22.15.3
