@@ -8,7 +8,7 @@
 | --- | --- |
 | Protocol and acceptance criteria | Done (this file) |
 | Seeded / sample evidence tables | Present and labelled **Sample · not live demo** |
-| Live 14+ day PU Prime demo on both metals | **Blocked** until sessions 9–12 (MetalLink + MetalBasket EA) ship |
+| Live 14+ day PU Prime demo on both metals | **Blocked** until sessions 10–12 (MetalBasket trading EA) ship and MetaEditor compile is verified; MetalLink sources + protocol sim are in `mql5/` (session 9) |
 | News-day coverage | **Blocked** until EA runs on demo |
 | `INTRABAR` vs `BAR_CLOSE` comparison | **Blocked** until EA |
 | Entry latency p95 under 1,000 ms on demo VPS | **Blocked** until EA |
