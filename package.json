@@ -16,7 +16,8 @@
     "db:generate": "pnpm --filter @metalbasket/db generate",
     "db:migrate": "pnpm --filter @metalbasket/db migrate",
     "db:seed": "pnpm --filter @metalbasket/db seed",
-    "jobs:retention-shred": "pnpm --filter @metalbasket/db retention-shred"
+    "jobs:retention-shred": "pnpm --filter @metalbasket/db retention-shred",
+    "jobs:access-expiry": "pnpm --filter @metalbasket/db access-expiry"
   },
   "devDependencies": {
     "prettier": "^3.5.3",

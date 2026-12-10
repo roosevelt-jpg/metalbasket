@@ -44,7 +44,19 @@ export async function createTelegramLinkCode(userId: string): Promise<{
   };
 }
 
+export function telegramSignalsGroupId(): string {
+  return process.env.TELEGRAM_SIGNALS_GROUP_ID?.trim() ?? "";
+}
+
+export function telegramSignalsGroupConfigured(): boolean {
+  return Boolean(telegramSignalsGroupId());
+}
+
 export async function unlinkTelegram(userId: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (user?.telegramInGroup || user?.telegramChatId) {
+    await kickUserFromSignalsGroup(userId).catch(() => undefined);
+  }
   return prisma.user.update({
     where: { id: userId },
     data: {
@@ -53,6 +65,10 @@ export async function unlinkTelegram(userId: string) {
       telegramLinkedAt: null,
       telegramLinkCode: null,
       telegramLinkExpiresAt: null,
+      telegramInGroup: false,
+      telegramGroupJoinedAt: null,
+      telegramGroupInviteLink: null,
+      telegramGroupInviteExpiresAt: null,
     },
   });
 }
@@ -244,13 +260,184 @@ export async function dispatchTradeEventToTelegram(input: {
   });
 }
 
+/** One-time invite into the signals group (dashboard). Requires linked bot + active access. */
+export async function createSignalsGroupInvite(userId: string): Promise<{
+  ok: boolean;
+  inviteLink?: string;
+  expiresAt?: Date;
+  error?: string;
+  dryRun?: boolean;
+}> {
+  const { userAccessEntitled } = await import("./access-enforcement.js");
+  const access = await userAccessEntitled(userId);
+  if (!access.entitled) {
+    return { ok: false, error: `Access not active (${access.reason ?? "denied"}). Renew to join the signals group.` };
+  }
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user?.telegramChatId) {
+    return { ok: false, error: "Link the Telegram bot first, then join the group." };
+  }
+  if (user.telegramInGroup) {
+    return { ok: true, inviteLink: undefined, error: "Already in the signals group." };
+  }
+  const groupId = telegramSignalsGroupId();
+  const expiresAt = new Date(Date.now() + 60 * 60 * 1000);
+  if (!groupId || !telegramBotConfigured()) {
+    const fake = `https://t.me/+dry-run-invite-${userId.slice(-6)}`;
+    await prisma.user.update({
+      where: { id: userId },
+      data: { telegramGroupInviteLink: fake, telegramGroupInviteExpiresAt: expiresAt },
+    });
+    console.info(`[metalbasket] telegram group invite (dry-run) for ${userId}: ${fake}`);
+    return { ok: true, inviteLink: fake, expiresAt, dryRun: true };
+  }
+  const res = await fetch(`${botApiBase()}/createChatInviteLink`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      chat_id: groupId,
+      name: `mb-${userId.slice(0, 8)}`,
+      member_limit: 1,
+      expire_date: Math.floor(expiresAt.getTime() / 1000),
+    }),
+  });
+  if (!res.ok) {
+    const body = await res.text();
+    console.error(`[metalbasket] createChatInviteLink failed: ${res.status} ${body}`);
+    return { ok: false, error: `Telegram invite failed (${res.status}).` };
+  }
+  const json = (await res.json()) as { result?: { invite_link?: string } };
+  const inviteLink = json.result?.invite_link;
+  if (!inviteLink) return { ok: false, error: "Telegram returned no invite link." };
+  await prisma.user.update({
+    where: { id: userId },
+    data: { telegramGroupInviteLink: inviteLink, telegramGroupInviteExpiresAt: expiresAt },
+  });
+  await sendTelegramMessage({
+    chatId: user.telegramChatId,
+    text: `Your one-time MetalBasket signals group invite (expires in 1 hour):\n${inviteLink}`,
+  });
+  return { ok: true, inviteLink, expiresAt };
+}
+
+export async function markTelegramGroupJoined(userId: string) {
+  return prisma.user.update({
+    where: { id: userId },
+    data: {
+      telegramInGroup: true,
+      telegramGroupJoinedAt: new Date(),
+      telegramGroupKickedAt: null,
+      telegramGroupInviteLink: null,
+      telegramGroupInviteExpiresAt: null,
+    },
+  });
+}
+
+/** Ban then unban = kick from signals group. Dry-runs when token/group unset. */
+export async function kickUserFromSignalsGroup(userId: string): Promise<{
+  kicked: boolean;
+  skipped?: string;
+}> {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user?.telegramChatId) {
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        telegramInGroup: false,
+        telegramGroupInviteLink: null,
+        telegramGroupInviteExpiresAt: null,
+        telegramGroupKickedAt: new Date(),
+      },
+    }).catch(() => undefined);
+    return { kicked: false, skipped: "no_telegram_chat" };
+  }
+  const groupId = telegramSignalsGroupId();
+  if (!groupId || !telegramBotConfigured()) {
+    console.info(`[metalbasket] telegram kick (dry-run) user=${userId} chat=${user.telegramChatId}`);
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        telegramInGroup: false,
+        telegramGroupKickedAt: new Date(),
+        telegramGroupInviteLink: null,
+        telegramGroupInviteExpiresAt: null,
+      },
+    });
+    await sendTelegramMessage({
+      chatId: user.telegramChatId,
+      text: "Your MetalBasket access ended. You were removed from the signals group and the bot will not open new entries.",
+    });
+    return { kicked: true, skipped: "dry_run" };
+  }
+  const ban = await fetch(`${botApiBase()}/banChatMember`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ chat_id: groupId, user_id: Number(user.telegramChatId) }),
+  });
+  if (!ban.ok) {
+    const body = await ban.text();
+    console.error(`[metalbasket] banChatMember failed: ${ban.status} ${body}`);
+  }
+  await fetch(`${botApiBase()}/unbanChatMember`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ chat_id: groupId, user_id: Number(user.telegramChatId), only_if_banned: true }),
+  }).catch(() => undefined);
+
+  await prisma.user.update({
+    where: { id: userId },
+    data: {
+      telegramInGroup: false,
+      telegramGroupKickedAt: new Date(),
+      telegramGroupInviteLink: null,
+      telegramGroupInviteExpiresAt: null,
+    },
+  });
+  await sendTelegramMessage({
+    chatId: user.telegramChatId,
+    text: "Your MetalBasket access ended. You were removed from the signals group and the bot will not open new entries.",
+  });
+  return { kicked: true };
+}
+
 export async function handleTelegramUpdate(update: {
   message?: {
     text?: string;
     chat?: { id?: number | string };
     from?: { username?: string };
   };
+  chat_member?: {
+    chat?: { id?: number | string };
+    new_chat_member?: {
+      status?: string;
+      user?: { id?: number | string; username?: string };
+    };
+  };
 }) {
+  const groupId = telegramSignalsGroupId();
+  const memberUpdate = update.chat_member;
+  if (memberUpdate?.new_chat_member?.user?.id) {
+    const chatId = String(memberUpdate.chat?.id ?? "");
+    const memberId = String(memberUpdate.new_chat_member.user.id);
+    const status = memberUpdate.new_chat_member.status ?? "";
+    if (groupId && chatId === groupId) {
+      const user = await prisma.user.findFirst({ where: { telegramChatId: memberId } });
+      if (user) {
+        if (status === "member" || status === "administrator") {
+          await markTelegramGroupJoined(user.id);
+          return { handled: true as const, groupJoined: true, userId: user.id };
+        }
+        if (status === "left" || status === "kicked") {
+          await prisma.user.update({
+            where: { id: user.id },
+            data: { telegramInGroup: false, telegramGroupKickedAt: new Date() },
+          });
+          return { handled: true as const, groupJoined: false, userId: user.id };
+        }
+      }
+    }
+  }
+
   const text = update.message?.text?.trim() ?? "";
   const chatId = update.message?.chat?.id;
   if (!chatId || !text.startsWith("/start")) {

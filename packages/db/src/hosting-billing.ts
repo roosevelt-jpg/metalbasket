@@ -101,6 +101,8 @@ export async function runHostingStripeClock(input: {
         data: { status: "ACTIVE", graceEndsAt: null },
         include: { tradingAccount: true },
       });
+      const { syncAccessExpiryFromHosting } = await import("./access-enforcement.js");
+      await syncAccessExpiryFromHosting(sub.id);
       const instance = await prisma.hostedInstance.findUnique({
         where: { tradingAccountId: sub.tradingAccountId },
       });
@@ -210,10 +212,19 @@ export async function applyHostingSafeStop(input: {
     data: { status: "SUSPENDED" },
   });
 
+  // Kick from Telegram signals group + mark access expired (bot already PAUSE'd above).
+  const { kickUserFromSignalsGroup } = await import("./telegram.js");
+  await prisma.user.update({
+    where: { id: account.userId },
+    data: { accessExpiresAt: new Date() },
+  });
+  await kickUserFromSignalsGroup(account.userId).catch(() => undefined);
+
   return {
     stopped: true as const,
     forceClosedPositions: false as const,
     policy: "WAIT_UNTIL_FLAT" as const,
+    telegramGroupRemoved: true as const,
   };
 }
 

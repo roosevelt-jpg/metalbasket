@@ -177,10 +177,13 @@ export async function enterHostingGrace(subscriptionId: string) {
   const days = await graceDays();
   const graceEndsAt = new Date();
   graceEndsAt.setUTCDate(graceEndsAt.getUTCDate() + days);
-  return prisma.hostingSubscription.update({
+  const updated = await prisma.hostingSubscription.update({
     where: { id: subscriptionId },
     data: { status: "GRACE", graceEndsAt },
   });
+  const { syncAccessExpiryFromHosting } = await import("./access-enforcement.js");
+  await syncAccessExpiryFromHosting(subscriptionId);
+  return updated;
 }
 
 export async function extendHostingGrace(input: {
@@ -227,12 +230,23 @@ export async function cancelHostingSubscription(input: {
   if (sub.tradingAccount.userId !== input.actorId && input.actorRole !== "ADMIN") {
     throw new Error("Not allowed.");
   }
+  if (!input.atPeriodEnd) {
+    const { applyHostingSafeStop } = await import("./hosting-billing.js");
+    await applyHostingSafeStop({
+      tradingAccountId: sub.tradingAccountId,
+      actorId: input.actorId,
+    });
+  }
   const updated = await prisma.hostingSubscription.update({
     where: { id: sub.id },
     data: input.atPeriodEnd
       ? { cancelAtPeriodEnd: true }
       : { status: "CANCELLED", cancelAtPeriodEnd: false },
   });
+  if (input.atPeriodEnd) {
+    const { syncAccessExpiryFromHosting } = await import("./access-enforcement.js");
+    await syncAccessExpiryFromHosting(sub.id);
+  }
   await prisma.auditLog.create({
     data: {
       actorId: input.actorId,

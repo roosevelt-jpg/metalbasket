@@ -238,6 +238,13 @@ model User {
   telegramLinkedAt   DateTime?
   telegramLinkCode   String?    @unique
   telegramLinkExpiresAt DateTime?
+  telegramInGroup    Boolean    @default(false)
+  telegramGroupJoinedAt DateTime?
+  telegramGroupKickedAt DateTime?
+  telegramGroupInviteLink String?
+  telegramGroupInviteExpiresAt DateTime?
+  /// Timed access / subscription end. Null = lifetime (referral/one-time paid) until revoked.
+  accessExpiresAt    DateTime?
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
 

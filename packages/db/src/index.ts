@@ -92,15 +92,28 @@ export {
 } from "./fleet-ops.js";
 export {
   confirmTelegramLink,
+  createSignalsGroupInvite,
   createTelegramLinkCode,
   dispatchTradeEventToTelegram,
   formatTradeEventMessage,
   handleTelegramUpdate,
+  kickUserFromSignalsGroup,
   loadDailyPnlCalendar,
+  markTelegramGroupJoined,
   notifyTelegram,
   sendTelegramMessage,
   telegramBotConfigured,
   telegramBotUsername,
+  telegramSignalsGroupConfigured,
+  telegramSignalsGroupId,
   unlinkTelegram,
   verifyTelegramWebhookSecret,
 } from "./telegram.js";
+export {
+  enforceAccessExpiry,
+  pauseUserBots,
+  revokeAccessOnExpiry,
+  syncAccessExpiryFromHosting,
+  tradingAccountBotAllowed,
+  userAccessEntitled,
+} from "./access-enforcement.js";

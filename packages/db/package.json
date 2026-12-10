@@ -21,7 +21,8 @@
     "test": "vitest run",
     "migrate": "prisma migrate dev",
     "seed": "prisma db seed",
-    "retention-shred": "tsx scripts/run-retention-shred.ts"
+    "retention-shred": "tsx scripts/run-retention-shred.ts",
+    "access-expiry": "tsx scripts/run-access-expiry.ts"
   },
   "prisma": {
     "seed": "tsx src/seed.ts"

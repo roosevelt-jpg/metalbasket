@@ -26,6 +26,7 @@ Engineering scaffolding for SPEC sessions **1–22** is on `main`. Buy guide: **
 | Credential leak scan | `./scripts/scan-credential-leaks.sh` |
 | Infra + API buy list | `docs/INFRA_BUY.md` |
 | Telegram subscribe + scalp push + daily P&L calendar | Done (dry-run without real bot token); `docs/TELEGRAM.md` |
+| Telegram signals group join + kick on expiry + bot pause | Done (dry-run); `pnpm jobs:access-expiry` |
 
 ## Still partial
 

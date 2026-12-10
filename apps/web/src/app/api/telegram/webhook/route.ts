@@ -10,6 +10,13 @@ export async function POST(request: Request) {
       chat?: { id?: number | string };
       from?: { username?: string };
     };
+    chat_member?: {
+      chat?: { id?: number | string };
+      new_chat_member?: {
+        status?: string;
+        user?: { id?: number | string; username?: string };
+      };
+    };
   };
   const result = await handleTelegramUpdate(update);
   return Response.json({ ok: true, ...result });

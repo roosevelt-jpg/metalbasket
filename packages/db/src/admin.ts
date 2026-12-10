@@ -71,6 +71,8 @@ export async function buildControlEnvelope(tradingAccountId: string, now = new D
     }),
     prisma.appSetting.findUnique({ where: { key: "LEASE_HOURS" } }),
   ]);
+  const { tradingAccountBotAllowed } = await import("./access-enforcement.js");
+  const botAllowed = await tradingAccountBotAllowed(tradingAccountId, now);
   const hours = typeof leaseSetting?.value === "number" ? leaseSetting.value : 72;
   let command: ControlEnvelope["command"] = null;
   if (pending) {
@@ -86,15 +88,19 @@ export async function buildControlEnvelope(tradingAccountId: string, now = new D
       ? json.profile
       : "both_conservative";
   const pauseAll = command?.type === "PAUSE" && command.scope === "ALL";
+  const accessPaused = !botAllowed;
+  const leaseExpiresAt = accessPaused
+    ? now.toISOString()
+    : new Date(now.getTime() + hours * 60 * 60 * 1000).toISOString();
   return {
     serverTime: now.toISOString(),
-    lease: { expiresAt: new Date(now.getTime() + hours * 60 * 60 * 1000).toISOString() },
+    lease: { expiresAt: leaseExpiresAt },
     runState: {
       fleetPaused: Boolean(fleet?.killSwitchActive),
-      accountPaused: pauseAll,
+      accountPaused: pauseAll || accessPaused,
       metalPaused: {
-        XAU: pauseAll || (command?.type === "PAUSE" && command.scope === "XAU"),
-        XAG: pauseAll || (command?.type === "PAUSE" && command.scope === "XAG"),
+        XAU: pauseAll || accessPaused || (command?.type === "PAUSE" && command.scope === "XAU"),
+        XAG: pauseAll || accessPaused || (command?.type === "PAUSE" && command.scope === "XAG"),
       },
     },
     settings: { version: settings?.version ?? 1, doc: { profile } },
@@ -245,12 +251,19 @@ export async function suspendUser(input: { actorId: string; actorRole: Role; use
   if (!reason) throw new Error("A reason is required.");
   const user = await prisma.user.update({
     where: { id: input.userId },
-    data: { status: "SUSPENDED" },
+    data: { status: "SUSPENDED", accessExpiresAt: new Date() },
   });
   await prisma.device.updateMany({
     where: { tradingAccount: { userId: input.userId } },
     data: { status: "REVOKED" },
   });
+  const { revokeAccessOnExpiry } = await import("./access-enforcement.js");
+  await revokeAccessOnExpiry({
+    userId: input.userId,
+    reason: `suspended:${reason}`,
+    actorId: input.actorId,
+    expireAccessAt: new Date(),
+  }).catch(() => undefined);
   await prisma.auditLog.create({
     data: {
       actorId: input.actorId,
