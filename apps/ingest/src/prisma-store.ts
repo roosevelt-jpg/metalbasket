@@ -1,6 +1,12 @@
-import { prisma } from "@metalbasket/db";
+import { applySettingsVersion, prisma } from "@metalbasket/db";
 import { decryptString, encryptString, hashPairingCode } from "@metalbasket/shared/crypto";
 import type { HeartbeatBody, IngestEvent, IngestStore, Pairing } from "./store.js";
+
+function versionOf(data: unknown): number | null {
+  if (!data || typeof data !== "object" || !("version" in data)) return null;
+  const version = Number((data as { version: unknown }).version);
+  return Number.isInteger(version) ? version : null;
+}
 
 export function prismaStore(): IngestStore {
   return {
@@ -106,6 +112,12 @@ export function prismaStore(): IngestStore {
             sampleData: false,
           },
         });
+        if (event.type === "SETTINGS_APPLIED") {
+          const version = versionOf(event.data);
+          if (version !== null) {
+            await applySettingsVersion(device.tradingAccountId, version).catch(() => undefined);
+          }
+        }
         max = Math.max(max, event.seq);
       }
       return max;

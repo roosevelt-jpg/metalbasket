@@ -20,6 +20,7 @@ if (process.env.NODE_ENV !== "production") {
 
 export { PrismaClient };
 export type { Role } from "@prisma/client";
+export { applySettingsVersion, confirmGoLive, goLiveEligibility, issueCommand, saveSettings } from "./controls.js";
 export { loadDashboard, loadOneAccount } from "./dashboard.js";
 export type { DashboardAccount } from "./dashboard.js";
 export {

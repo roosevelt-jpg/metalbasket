@@ -7,6 +7,8 @@ const items = [
   { href: "/app", label: "Overview" },
   { href: "/app/accounts", label: "Accounts" },
   { href: "/app/positions", label: "Positions" },
+  { href: "/app/history", label: "History" },
+  { href: "/app/performance", label: "Performance" },
   { href: "/app/setup/guide", label: "Setup" },
 ];
 
