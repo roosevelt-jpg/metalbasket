@@ -18,6 +18,8 @@ import {
   sessionAllowsEntriesForMetal,
   botDailyPnl,
   brokerDayStartMs,
+  fetchHighImpactUsdNews,
+  resolveNewsForFilter,
   weightsValid,
 } from "./guards.js";
 
@@ -275,5 +277,57 @@ describe("Bot daily P&L", () => {
     });
     expect(locked.state).toBe("CLOSE_ALL_LOCK");
     expect(locked.reason).toBe("ACCOUNT_DAILY_LOSS");
+  });
+});
+
+describe("USD news feed", () => {
+  const nfp = Date.parse("2026-12-10T15:00:00Z");
+  const events = [
+    { timeMs: nfp, currency: "USD", importance: "high" as const, countryCode: "US" },
+    { timeMs: Date.parse("2026-12-10T14:00:00Z"), currency: "EUR", importance: "high" as const },
+    { timeMs: Date.parse("2026-12-10T16:00:00Z"), currency: "USD", importance: "low" as const },
+  ];
+
+  it("picks the active or next high-impact USD event and ignores others", () => {
+    const during = fetchHighImpactUsdNews(Date.parse("2026-12-10T14:45:00Z"), events, 30, 30);
+    expect(during.ok).toBe(true);
+    expect(during.newsMs).toBe(nfp);
+    expect(sessionAllowsEntriesForMetal("XAU", Date.parse("2026-12-10T14:45:00Z"), during.newsMs).reason).toBe(
+      "NEWS_BLACKOUT",
+    );
+
+    const before = fetchHighImpactUsdNews(Date.parse("2026-12-10T12:00:00Z"), events, 30, 30);
+    expect(before.newsMs).toBe(nfp);
+    expect(sessionAllowsEntriesForMetal("XAU", Date.parse("2026-12-10T12:00:00Z"), before.newsMs).allow).toBe(true);
+  });
+
+  it("fails closed on live when the feed is unavailable, soft-fails in tester", () => {
+    const live = resolveNewsForFilter({
+      useNewsFilter: true,
+      nowMs: Date.parse("2026-12-10T12:00:00Z"),
+      events,
+      feedAvailable: false,
+      testerOrOptimize: false,
+    });
+    expect(live.ok).toBe(false);
+    expect(live.reason).toBe("NEWS_FEED");
+
+    const tester = resolveNewsForFilter({
+      useNewsFilter: true,
+      nowMs: Date.parse("2026-12-10T12:00:00Z"),
+      events,
+      feedAvailable: false,
+      testerOrOptimize: true,
+    });
+    expect(tester.ok).toBe(true);
+    expect(tester.newsMs).toBeNull();
+
+    const off = resolveNewsForFilter({
+      useNewsFilter: false,
+      nowMs: Date.parse("2026-12-10T14:45:00Z"),
+      events,
+    });
+    expect(off.ok).toBe(true);
+    expect(off.newsMs).toBeNull();
   });
 });

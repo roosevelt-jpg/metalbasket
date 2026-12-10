@@ -28,6 +28,7 @@
 #include <MetalBasket/Hmac.mqh>
 #include <MetalBasket/Volatility.mqh>
 #include <MetalBasket/PnL.mqh>
+#include <MetalBasket/NewsFeed.mqh>
 
 input long   MagicBase            = 920001;
 input string Profile              = "conservative"; // conservative|balanced|aggressive|volatile
@@ -42,6 +43,7 @@ input bool   AllowLiveTrading     = false;
 input long   ConfirmLiveAccount   = 0;
 input ENUM_MB_ENTRY_MODE EntryMode = MB_ENTRY_BAR_CLOSE;
 input ENUM_MB_CONFIDENCE ConfidenceSizing = MB_CONFIDENCE_ON;
+input bool   UseNewsFilter = true;          // high-impact USD calendar; fail closed on live feed errors
 input int    NewsBeforeMinutes = 30;
 input int    NewsAfterMinutes = 30;
 input int    RolloverExcludeMinutes = 15;
@@ -56,6 +58,7 @@ MbMetalContext g_silver;
 MbAccountPreset g_account;
 MbAccountGuard g_guard;
 MbCalendarConfig g_calendar;
+datetime g_next_news_gmt = 0;
 MbLicense g_license;
 string g_device_secret = "";
 string g_device_id = "";
@@ -173,12 +176,29 @@ void OnTimer()
    const bool tester = (bool)MQLInfoInteger(MQL_TESTER);
    const bool leaseOk = MbLicenseAllowsEntries(g_license, TimeCurrent(), tester);
 
+   const datetime nowGmt = TimeGMT();
+   const bool testerOrOpt = (bool)MQLInfoInteger(MQL_TESTER) || (bool)MQLInfoInteger(MQL_OPTIMIZATION);
+   const MbNewsFeedResult newsFeed = MbResolveNewsForFilter(UseNewsFilter, nowGmt, g_calendar, testerOrOpt, 72);
+   g_next_news_gmt = newsFeed.newsGmt;
+
    string goldCalReason = "";
    string silverCalReason = "";
    bool goldCloseOpen = false;
    bool silverCloseOpen = false;
-   const bool goldSessionOk = MbSessionAllowsEntriesForMetal(MB_METAL_XAU, TimeGMT(), 0, g_calendar, goldCalReason, goldCloseOpen);
-   const bool silverSessionOk = MbSessionAllowsEntriesForMetal(MB_METAL_XAG, TimeGMT(), 0, g_calendar, silverCalReason, silverCloseOpen);
+   bool goldSessionOk = true;
+   bool silverSessionOk = true;
+   if(!newsFeed.ok)
+   {
+      goldSessionOk = false;
+      silverSessionOk = false;
+      goldCalReason = "NEWS_FEED";
+      silverCalReason = "NEWS_FEED";
+   }
+   else
+   {
+      goldSessionOk = MbSessionAllowsEntriesForMetal(MB_METAL_XAU, nowGmt, g_next_news_gmt, g_calendar, goldCalReason, goldCloseOpen);
+      silverSessionOk = MbSessionAllowsEntriesForMetal(MB_METAL_XAG, nowGmt, g_next_news_gmt, g_calendar, silverCalReason, silverCloseOpen);
+   }
    if((!goldSessionOk && goldCloseOpen) || (!silverSessionOk && silverCloseOpen))
    {
       string err;
@@ -204,14 +224,14 @@ void OnTimer()
    if(goldSessionOk && leaseOk)
    {
       if(g_gold.blockReason == "WEEKEND_FLAT" || g_gold.blockReason == "ROLLOVER" || g_gold.blockReason == "NEWS_BLACKOUT" ||
-         g_gold.blockReason == "ASIA_SILVER" || g_gold.blockReason == "VOL_REGIME" ||
+         g_gold.blockReason == "NEWS_FEED" || g_gold.blockReason == "ASIA_SILVER" || g_gold.blockReason == "VOL_REGIME" ||
          g_gold.blockReason == "LICENSE_EXPIRED" || g_gold.blockReason == "LICENSE_MISSING")
          g_gold.blockReason = "";
    }
    if(silverSessionOk && leaseOk)
    {
       if(g_silver.blockReason == "WEEKEND_FLAT" || g_silver.blockReason == "ROLLOVER" || g_silver.blockReason == "NEWS_BLACKOUT" ||
-         g_silver.blockReason == "ASIA_SILVER" || g_silver.blockReason == "VOL_REGIME" ||
+         g_silver.blockReason == "NEWS_FEED" || g_silver.blockReason == "ASIA_SILVER" || g_silver.blockReason == "VOL_REGIME" ||
          g_silver.blockReason == "LICENSE_EXPIRED" || g_silver.blockReason == "LICENSE_MISSING")
          g_silver.blockReason = "";
    }
@@ -361,6 +381,7 @@ void WriteStateSnapshot()
       + "},"
       + "\"guard\":{\"state\":" + MbJsonString(MbGuardName(g_guard.state)) + ",\"reason\":" + MbJsonString(g_guard.reason) + "},"
       + "\"metals\":[" + MetalJson(g_gold) + "," + MetalJson(g_silver) + "],"
+      + "\"nextNews\":" + (g_next_news_gmt > 0 ? MbJsonString(TimeToString(g_next_news_gmt, TIME_DATE|TIME_SECONDS)) : MbJsonNull()) + ","
       + "\"settings\":{\"appliedVersion\":0,\"profile\":" + MbJsonString(Profile) + "},"
       + "\"versions\":{\"ea\":" + MbJsonString("2.0.0") + ",\"link\":" + MbJsonString("2.0.0") + ",\"terminal\":" + IntegerToString(TerminalInfoInteger(TERMINAL_BUILD)) + "}"
       + "}";

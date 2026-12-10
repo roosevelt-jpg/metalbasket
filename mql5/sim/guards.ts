@@ -374,3 +374,62 @@ export function botDailyPnl(input: {
   }
   return sum;
 }
+
+export type EconEvent = {
+  timeMs: number;
+  currency: string;
+  importance: "low" | "medium" | "high";
+  countryCode?: string;
+};
+
+export type NewsFeedResult = {
+  ok: boolean;
+  newsMs: number | null;
+  reason: string;
+};
+
+/** Mirror of NewsFeed.mqh: high-impact USD event that is active or next. */
+export function fetchHighImpactUsdNews(
+  nowMs: number,
+  events: EconEvent[],
+  newsBeforeMinutes: number,
+  newsAfterMinutes: number,
+  feedAvailable = true,
+): NewsFeedResult {
+  if (!feedAvailable) return { ok: false, newsMs: null, reason: "NEWS_FEED" };
+  const beforeMs = Math.max(0, newsBeforeMinutes) * 60_000;
+  const afterMs = Math.max(0, newsAfterMinutes) * 60_000;
+  const usd = events.filter(
+    (e) =>
+      e.importance === "high" &&
+      (e.currency === "USD" || e.countryCode === "US" || e.countryCode === "USA"),
+  );
+  let active: number | null = null;
+  let upcoming: number | null = null;
+  for (const e of usd) {
+    const t = e.timeMs;
+    if (nowMs >= t - beforeMs && nowMs <= t + afterMs) {
+      if (active == null || Math.abs(t - nowMs) < Math.abs(active - nowMs)) active = t;
+    } else if (t > nowMs) {
+      if (upcoming == null || t < upcoming) upcoming = t;
+    }
+  }
+  return { ok: true, newsMs: active ?? upcoming, reason: "" };
+}
+
+export function resolveNewsForFilter(input: {
+  useNewsFilter: boolean;
+  nowMs: number;
+  events: EconEvent[];
+  cfg?: CalendarConfig;
+  feedAvailable?: boolean;
+  testerOrOptimize?: boolean;
+}): NewsFeedResult {
+  if (!input.useNewsFilter) return { ok: true, newsMs: null, reason: "" };
+  const cfg = input.cfg ?? defaultCalendar;
+  const before = Math.max(cfg.NewsBeforeMinutes, cfg.SilverNewsBeforeMinutes);
+  const after = Math.max(cfg.NewsAfterMinutes, cfg.SilverNewsAfterMinutes);
+  const feed = fetchHighImpactUsdNews(input.nowMs, input.events, before, after, input.feedAvailable ?? true);
+  if (!feed.ok && input.testerOrOptimize) return { ok: true, newsMs: null, reason: "" };
+  return feed;
+}

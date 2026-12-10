@@ -3,7 +3,7 @@
 
 #include "Types.mqh"
 
-// Session / news / rollover / weekend gates. Pure time rules; calendar feed wired later.
+// Session / news / rollover / weekend gates. News timestamp comes from NewsFeed.mqh.
 
 struct MbCalendarConfig
 {

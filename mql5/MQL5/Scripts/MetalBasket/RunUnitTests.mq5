@@ -14,6 +14,7 @@
 #include <MetalBasket/Risk.mqh>
 #include <MetalBasket/Signals.mqh>
 #include <MetalBasket/PnL.mqh>
+#include <MetalBasket/NewsFeed.mqh>
 
 void OnStart()
 {
@@ -44,6 +45,11 @@ void OnStart()
    MqlDateTime ds;
    TimeToStruct(dayStart, ds);
    if(ds.hour != 0 || ds.min != 0 || ds.sec != 0) { Print("FAIL broker day start"); failed++; }
+
+   MbCalendarConfig cal;
+   MbCalendarDefaults(cal);
+   const MbNewsFeedResult off = MbResolveNewsForFilter(false, TimeGMT(), cal, true, 24);
+   if(!off.ok || off.newsGmt != 0) { Print("FAIL news filter off"); failed++; }
 
    Print("MetalBasket unit script checks finished. failed=", failed,
          " (full suite: pnpm --filter @metalbasket/mql5 test)");

@@ -34,6 +34,7 @@ Engineering scaffolding for SPEC sessions **1–22** is on `main`. Buy guide: **
 | Silver Asia / wider rollover / news gates | Done (`Calendar.mqh` + `sim/guards.ts`) |
 | Forward-test + Telegram/Stripe/USDT ops checklists | Done; `docs/FORWARD_TEST.md`, `docs/OPERATIONS.md` |
 | Bot daily P&L into AccountGuard (not stubbed 0) | Done (`PnL.mqh` + sim `botDailyPnl`) |
+| Economic calendar / high-impact USD news feed | Done (`NewsFeed.mqh` + `UseNewsFilter`; live MetaEditor confirm still open) |
 
 ## Still partial
 
