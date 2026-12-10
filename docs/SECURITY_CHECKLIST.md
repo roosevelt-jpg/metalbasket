@@ -11,7 +11,7 @@ Tick only with evidence. `HOSTED_PLAN_ENABLED` stays false.
 | Device and TOTP secrets encrypted AES-256-GCM | Done | `packages/shared/src/crypto.ts` + crypto tests |
 | Pairing codes stored as SHA-256 only | Done | `hashPairingCode` |
 | No MT5 password input in the web app | Done | `password-scan.test.ts` |
-| Hosted credential column is ciphertext only | Done | Prisma `HostedCredential.ciphertext` (hosted plan off) |
+| Hosted credential column is ciphertext only | Done | Prisma `HostedCredential` + `packages/shared/src/kms.ts`; web encrypt / agent-only decrypt; fake-agent round-trip |
 | Sentry packages installed; no call when DSN empty/dummy | Done | `@sentry/nextjs`, `@sentry/node`; `enabled: false` without a real DSN |
 | Daily DB backup script | Done | `scripts/backup-db.sh` |
 | Restore dry-run script | Done | `scripts/restore-db-dry-run.sh` |
@@ -27,5 +27,5 @@ Tick only with evidence. `HOSTED_PLAN_ENABLED` stays false.
 
 ## Remaining out of scope
 
-- MQL5 EA and hosted plan security items wait for sessions 9–12 / 19–22.
+- Sessions 20–22 (Windows host agent, hosted UI, billing) still open; `HOSTED_PLAN_ENABLED` stays false.
 - Managed Postgres PITR must be switched on in the production provider before launch; local archive_mode may stay off.

@@ -54,3 +54,13 @@ export {
   reviewUsdtTransfer,
   verifyStripeSignature,
 } from "./verification.js";
+export {
+  assertHostedConnectAllowed,
+  destroyHostedCredential,
+  ensureHostedInstance,
+  isHostedPlanEnabled,
+  loadHostedEnvelope,
+  scheduleOrchestratorJob,
+  storeHostedCredential,
+  touchHostedCredentialUsed,
+} from "./hosted.js";

@@ -55,6 +55,40 @@ importers:
         specifier: ^3.1.3
         version: 3.2.7(@types/node@22.20.8)(jiti@2.7.0)(tsx@4.23.15)
 
+  apps/orchestrator:
+    dependencies:
+      '@metalbasket/db':
+        specifier: workspace:*
+        version: link:../../packages/db
+      '@metalbasket/shared':
+        specifier: workspace:*
+        version: link:../../packages/shared
+      fastify:
+        specifier: ^5.3.3
+        version: 5.12.8
+      zod:
+        specifier: 3.24.2
+        version: 3.24.2
+    devDependencies:
+      '@types/node':
+        specifier: ^22.15.3
+        version: 22.20.8
+      eslint:
+        specifier: ^9.26.0
+        version: 9.39.5(jiti@2.7.0)
+      tsx:
+        specifier: ^4.19.4
+        version: 4.23.15
+      typescript:
+        specifier: ^5.8.3
+        version: 5.9.3
+      typescript-eslint:
+        specifier: ^8.32.0
+        version: 8.75.0(eslint@9.39.5(jiti@2.7.0))(typescript@5.9.3)
+      vitest:
+        specifier: ^3.1.3
+        version: 3.2.7(@types/node@22.20.8)(jiti@2.7.0)(tsx@4.23.15)
+
   apps/web:
     dependencies:
       '@auth/prisma-adapter':

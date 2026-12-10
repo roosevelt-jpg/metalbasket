@@ -16,3 +16,4 @@ export { settingsLabel, summarize, timeWeightedReturn, maxDrawdownPct } from "./
 export type { BasketMetric, DayMetric, PerformanceSummary } from "./metrics.js";
 export { HARD_LIMITS, clampToLayers } from "./bounds.js";
 export type { SettingBound } from "./bounds.js";
+// KMS stays on @metalbasket/shared/kms — do not re-export here (keeps node:crypto out of the Next client graph).

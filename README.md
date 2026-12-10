@@ -2,7 +2,7 @@
 
 Gold and silver Expert Advisor subscriber platform. The EA (not in this pass) runs on the subscriber's own MT5 terminal. This repository is the web app, ingest API, shared types and database.
 
-`HOSTED_PLAN_ENABLED` stays `false`. The platform does not place trades and does not store MT5 passwords.
+`HOSTED_PLAN_ENABLED` stays `false`. The platform does not place trades. Hosted credential scaffolding (session 19) stores envelope ciphertext only; there is no MT5 password UI while the flag is off. See `docs/HOSTED_ORCHESTRATOR.md`.
 
 Read `SPEC.md` before changing behaviour. Copy `.env.example` to `.env` and use dummy values only.
 
@@ -19,9 +19,9 @@ pnpm typecheck
 pnpm test
 ```
 
-Web: `http://127.0.0.1:3000`. Ingest: `http://127.0.0.1:4000/healthz`. Web health: `http://127.0.0.1:3000/api/healthz`.
+Web: `http://127.0.0.1:3000`. Ingest: `http://127.0.0.1:4000/healthz`. Orchestrator (scaffold): `http://127.0.0.1:4100/healthz`. Web health: `http://127.0.0.1:3000/api/healthz`.
 
-Security and ops: `docs/SECURITY_CHECKLIST.md`, `docs/OPERATIONS.md`. Launch prep: `docs/LAUNCH_GATE.md`, `docs/FORWARD_TEST.md`, `docs/LEGAL_REVIEW.md`. EA tree: `mql5/` (`docs/METALLINK.md`, `docs/METALBASKET_CORE.md`, `docs/METALBASKET_GUARDS.md`, `docs/METALBASKET_REMOTE.md`, `docs/BACKEND_DOWN.md`). Database dumps: `./scripts/backup-db.sh`. PITR check: `./scripts/check-postgres-pitr.sh`.
+Security and ops: `docs/SECURITY_CHECKLIST.md`, `docs/OPERATIONS.md`. Launch prep: `docs/LAUNCH_GATE.md`, `docs/FORWARD_TEST.md`, `docs/LEGAL_REVIEW.md`. Hosted scaffold: `docs/HOSTED_ORCHESTRATOR.md`. EA tree: `mql5/` (`docs/METALLINK.md`, `docs/METALBASKET_CORE.md`, `docs/METALBASKET_GUARDS.md`, `docs/METALBASKET_REMOTE.md`, `docs/BACKEND_DOWN.md`). Database dumps: `./scripts/backup-db.sh`. PITR check: `./scripts/check-postgres-pitr.sh`.
 
 ## Sample data
 
