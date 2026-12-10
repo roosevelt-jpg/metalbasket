@@ -1,3 +1,4 @@
+import { onboardingStep } from "@metalbasket/shared";
 import { afterAll, describe, expect, it } from "vitest";
 import { getTradingAccount, listTradingAccounts } from "./access.js";
 import { prisma } from "./index.js";
@@ -24,6 +25,22 @@ describe("trading account scope", () => {
       ).id,
     );
     expect(foreign).toBeNull();
+  });
+
+  it("puts the seeded pending subscriber on waiting for verification", async () => {
+    const pending = await prisma.user.findUniqueOrThrow({
+      where: { email: "pending@metalbasket.example" },
+      include: { tradingAccounts: true },
+    });
+    const account = pending.tradingAccounts[0];
+    expect(account?.referralStatus).toBe("PENDING");
+    const step = onboardingStep({
+      account: account
+        ? { accessPath: account.accessPath, referralStatus: account.referralStatus, paid: false }
+        : null,
+      choice: null,
+    });
+    expect(step.title).toBe("Waiting for verification");
   });
 
   it("lets an admin read every seeded account", async () => {

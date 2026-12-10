@@ -16,6 +16,7 @@ const PUBLIC_PREFIXES = [
   "/robots.txt",
   "/sitemap.xml",
   "/opengraph-image",
+  "/checker",
 ];
 
 const SUPPORT_DENIED_PREFIXES = ["/admin/settings", "/admin/referral"];
