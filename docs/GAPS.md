@@ -1,6 +1,6 @@
-# Known gaps (post sessions 1–22)
+# Known gaps (post sessions 1–22 + gap fixes)
 
-Engineering scaffolding for SPEC sessions **1–22** is on `main`. Items below are **not** claimed done. `HOSTED_PLAN_ENABLED` stays **false**.
+Engineering scaffolding for SPEC sessions **1–22** is on `main`. Buy guide: **`docs/INFRA_BUY.md`**. `HOSTED_PLAN_ENABLED` stays **false**.
 
 ## Blocked outside this Linux environment
 
@@ -8,35 +8,32 @@ Engineering scaffolding for SPEC sessions **1–22** is on `main`. Items below a
 | --- | --- | --- |
 | MetaEditor compile of MetalBasket / MetalLink | Needs Windows + MetaTrader 5 | `docs/METALLINK_EVIDENCE.md` |
 | Live PU Prime demo forward-test journal | Needs compiled EA + demo terminals | `docs/FORWARD_TEST.md` |
-| Real Windows host Packer image / broker login | Needs Windows builder | `docs/HOST_AGENT.md` |
+| Real Windows host Packer image / broker login | Needs Windows builder + paid VMs | `docs/HOST_AGENT.md`, `docs/INFRA_BUY.md` |
 | Provisioning &lt; 3 min measured on demo | Needs live host | `docs/HOSTED_DOD.md` |
 | External penetration test | Needs engaged tester | `docs/HOSTED_HARDENING.md` |
 | Written legal / IB / Stripe live approval | Counsel + vendor | `docs/LEGAL_REVIEW.md`, `docs/LAUNCH_GATE.md` |
+| Real MT5 screenshots for setup guide | Needs Windows capture | Schematic SVGs shipped; replace under `apps/web/public/setup/` |
 
-## Closed or advanced in-repo (sim / fixtures)
+## Closed in-repo
 
 | Item | Status |
 | --- | --- |
-| Stripe hosting clock (renew / fail / reminders 0·3·6 / suspend / reactivate) | Done (sim) — `hosting-billing.test.ts` |
-| USDT hosting invoice underpayment rejection | Done (fixture) |
-| Safe-stop never force-closes (`PAUSE` + wait-until-flat) | Done (sim) |
-| Credential shred after retention days | Done (job helper + test) |
-| Instance degraded alerts (user + admin) | Done |
-| Credential leak scan script | Done — `./scripts/scan-credential-leaks.sh` |
-| Host-loss MOVE drill / load capacity sim | Done (sim) |
-| Network cannot open trades (policy statement) | Documented — `docs/RISK.md` |
+| Hosting billing clock / USDT underpay / retention shred / degraded alerts | Done (sim) |
+| Setup guide: 19 illustration assets + alt text (schematic SVGs) | Done |
+| SUPPORT cannot change kill switch / referral / bounds / settings | Done (test) |
+| Hosted password PUT gated 403 while flag false | Done |
+| Daily retention shred cron entry | `pnpm jobs:retention-shred` |
+| Credential leak scan | `./scripts/scan-credential-leaks.sh` |
+| Infra + API buy list | `docs/INFRA_BUY.md` |
 
-## Still partial on platform
+## Still partial
 
 | Item | Notes |
 | --- | --- |
-| Accessibility axe on every key page | Not fully automated |
-| Setup guide 19 illustration assets | Many placeholders |
-| Live Sentry/backup redaction sample against production sinks | Ops |
-| EA acknowledgement of kill switch on a real terminal | Needs MetaLink + MetaEditor |
+| Full axe CI on every key page | Labels/alt improved; full axe suite not automated |
+| Live Sentry/backup redaction against production sinks | Ops after you buy Sentry |
+| EA kill-switch ack on a real terminal | Needs MetaEditor + MetalLink |
 
-## Next useful moves
+## Your next purchases (short)
 
-1. Windows box: MetaEditor compile + checksum evidence.
-2. Demo forward-test fill-in for `docs/FORWARD_TEST.md`.
-3. Counsel sign-off; only then consider hosted enablement checklist in `docs/HOSTED_DOD.md`.
+See **`docs/INFRA_BUY.md`**. Short version: Vercel + Fly/Railway + Neon + Upstash + Resend + Google OAuth + Stripe (test→live) + Sentry; Windows fleet + KMS only after legal for hosted.

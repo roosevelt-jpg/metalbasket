@@ -20,7 +20,8 @@
     "lint": "eslint src",
     "test": "vitest run",
     "migrate": "prisma migrate dev",
-    "seed": "prisma db seed"
+    "seed": "prisma db seed",
+    "retention-shred": "tsx scripts/run-retention-shred.ts"
   },
   "prisma": {
     "seed": "tsx src/seed.ts"

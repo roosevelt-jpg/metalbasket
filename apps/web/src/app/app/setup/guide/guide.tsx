@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { illustrationAlt, illustrationSrc } from "@/content/setup/illustrations";
 import type { SetupStep, SetupWhere } from "@/content/setup/steps";
 import { setupNote } from "@/content/setup/steps";
 import { completeSetupStep, requestSetupEmail } from "@/server/setup-actions";
@@ -54,11 +55,13 @@ export function SetupGuide({
         ))}
         <div className="mt-4 grid gap-3">
           {current.illustrations.map((id) => (
-            <div key={id} className="flex aspect-[16/10] flex-col justify-center rounded-[10px] border border-dashed border-[var(--border)] px-4 text-sm text-[var(--text-muted)]">
-              <p>Illustration not produced yet.</p>
-              <p>{id}</p>
-              <p>{current.title}</p>
-            </div>
+            <figure key={id} className="overflow-hidden rounded-[10px] border border-[var(--border)]">
+              {/* Schematic SVG stand-ins until real MT5 screenshots are captured on Windows. */}
+              <img src={illustrationSrc(id)} alt={illustrationAlt(id)} className="h-auto w-full" width={960} height={600} />
+              <figcaption className="px-3 py-2 text-xs text-[var(--text-muted)]">
+                Schematic for {current.title}. Capture a real MT5 screenshot on Windows to replace this asset.
+              </figcaption>
+            </figure>
           ))}
         </div>
         <form

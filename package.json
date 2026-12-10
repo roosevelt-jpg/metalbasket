@@ -15,7 +15,8 @@
     "format:check": "prettier --check .",
     "db:generate": "pnpm --filter @metalbasket/db generate",
     "db:migrate": "pnpm --filter @metalbasket/db migrate",
-    "db:seed": "pnpm --filter @metalbasket/db seed"
+    "db:seed": "pnpm --filter @metalbasket/db seed",
+    "jobs:retention-shred": "pnpm --filter @metalbasket/db retention-shred"
   },
   "devDependencies": {
     "prettier": "^3.5.3",
