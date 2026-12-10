@@ -72,12 +72,14 @@ export function registerEaRoutes(app: FastifyInstance, store: IngestStore, optio
     if (now - last < 3000) return reply.code(429).send({ error: "Too many heartbeats" });
     seen.set(device.device.id, now);
     await store.saveHeartbeat(device.device, body);
-    const envelope = {
-      serverTime: new Date().toISOString(),
-      lease: { expiresAt: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString() },
-      runState: { fleetPaused: false, accountPaused: false, metalPaused: { XAU: false, XAG: false } },
-      settings: { version: 1, doc: { profile: "both_conservative" } },
-    };
+    const envelope = store.nextEnvelope
+      ? await store.nextEnvelope(device.device)
+      : {
+          serverTime: new Date().toISOString(),
+          lease: { expiresAt: new Date(Date.now() + 72 * 60 * 60 * 1000).toISOString() },
+          runState: { fleetPaused: false, accountPaused: false, metalPaused: { XAU: false, XAG: false } },
+          settings: { version: 1, doc: { profile: "both_conservative" } },
+        };
     return { ...envelope, signature: signEnvelope(device.device.secret, envelope) };
   });
 

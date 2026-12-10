@@ -1,4 +1,4 @@
-import { applySettingsVersion, prisma } from "@metalbasket/db";
+import { applySettingsVersion, buildControlEnvelope, prisma } from "@metalbasket/db";
 import { decryptString, encryptString, hashPairingCode } from "@metalbasket/shared/crypto";
 import type { HeartbeatBody, IngestEvent, IngestStore, Pairing } from "./store.js";
 
@@ -121,6 +121,10 @@ export function prismaStore(): IngestStore {
         max = Math.max(max, event.seq);
       }
       return max;
+    },
+    async nextEnvelope(device) {
+      const envelope = await buildControlEnvelope(device.tradingAccountId);
+      return { ...envelope };
     },
   };
 }

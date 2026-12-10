@@ -30,6 +30,7 @@ export interface IngestStore {
   findDevice(deviceId: string): Promise<PairedDevice | null>;
   saveHeartbeat(device: PairedDevice, body: HeartbeatBody): Promise<void>;
   saveEvents(device: PairedDevice, events: IngestEvent[]): Promise<number>;
+  nextEnvelope?(device: PairedDevice): Promise<Record<string, unknown>>;
 }
 
 export function memoryStore(seed: { pairing?: Pairing; device?: PairedDevice } = {}): IngestStore & {
