@@ -1,0 +1,11 @@
+; MetalBasket preset mql5/presets/gold_balanced.set — unvalidated engineering starting points, not recommendations
+MagicBase=920001
+Profile=balanced
+EnableGold=true
+EnableSilver=false
+GoldSymbol=XAUUSD
+SilverSymbol=XAGUSD
+AllowLiveTrading=false
+ConfirmLiveAccount=0
+EntryMode=0
+ConfidenceSizing=1

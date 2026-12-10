@@ -1,0 +1,11 @@
+; MetalBasket preset mql5/presets/both_conservative.set — unvalidated engineering starting points, not recommendations
+MagicBase=920001
+Profile=conservative
+EnableGold=true
+EnableSilver=true
+GoldSymbol=XAUUSD
+SilverSymbol=XAGUSD
+AllowLiveTrading=false
+ConfirmLiveAccount=0
+EntryMode=0
+ConfidenceSizing=1
