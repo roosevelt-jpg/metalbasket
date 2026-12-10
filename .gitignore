@@ -14,3 +14,4 @@ packages/db/src/generated
 *.log
 .pnpm-store
 backups/
+.data/

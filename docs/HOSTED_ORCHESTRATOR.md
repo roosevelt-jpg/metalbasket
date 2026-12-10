@@ -46,5 +46,5 @@ Fake agent (`src/fake-agent.ts`) heartbeats, pulls a `PROVISION` job, unwraps wi
 
 - Flipping `HOSTED_PLAN_ENABLED`
 - Hosted connect form / password field in the web app
-- Real Windows host agent, RDP, or broker login
-- Stripe hosting subscription (later sessions)
+- Real Windows host / Packer build (session 20 sim only — see `docs/HOST_AGENT.md`)
+- Stripe hosting subscription (session 21+)
