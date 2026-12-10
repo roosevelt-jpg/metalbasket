@@ -1,0 +1,28 @@
+# Account guard and exposure (Session 11)
+
+`HOSTED_PLAN_ENABLED` stays false. No live OrderSend from this cloud agent. MetaEditor compile unverified.
+
+## Modules
+
+| File | Role |
+| --- | --- |
+| `AccountGuard.mqh` | OK / ENTRY_LOCK / CLOSE_ALL_LOCK / HALTED |
+| `ExposureCap.mqh` | Combined risk + notional, MaxConcurrentBaskets, correlation |
+| `Calendar.mqh` | News blackout, rollover, Friday/weekend flat |
+| `Risk.mqh` | Confidence sizing; volume rounded down; never above budget |
+| `Signals.mqh` | 0–100 score components (not a win probability) |
+| `Execution.mqh` | Entry latency marks + event append helper |
+
+## Tests
+
+```bash
+pnpm --filter @metalbasket/mql5 test
+```
+
+`sim/guards.test.ts` covers daily loss/profit locks, peak DD halt + reset, day roll unlock, max baskets, opposite block, cap reduce, news/rollover/weekend, score composition, confidence never above `MaxBasketRiskPct`, latency p95 fixture &lt; 1000 ms.
+
+## Gaps
+
+- Live `OrderSend` / broker fills not exercised here.
+- Bot daily PnL aggregation from open baskets still stubbed as `0` in the EA timer until basket accounting lands.
+- Economic calendar feed not wired; news gate accepts an injected timestamp.

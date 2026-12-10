@@ -1,0 +1,219 @@
+import { describe, expect, it } from "vitest";
+import { accountPreset, goldPreset } from "./core.js";
+import {
+  applyExposureCap,
+  composeScore,
+  computeBasketVolume,
+  defaultWeights,
+  entryLatency,
+  guardAllowsEntries,
+  guardEvaluate,
+  guardInit,
+  guardRequiresCloseAll,
+  guardResetHalt,
+  latencyP95,
+  scoreVolatility,
+  scoreVolume,
+  sessionAllowsEntries,
+  weightsValid,
+} from "./guards.js";
+
+const account = accountPreset("conservative");
+
+describe("AccountGuard", () => {
+  it("locks on daily loss, profit, margin, and peak drawdown", () => {
+    let g = guardInit(10_000, Date.parse("2026-12-10T10:00:00Z"));
+    g = guardEvaluate(g, account, {
+      equity: 10_000,
+      botDailyPnl: -200, // 2% > 1.5% limit
+      marginLevelPct: 500,
+      marginUsagePct: 5,
+      nowMs: Date.parse("2026-12-10T11:00:00Z"),
+    });
+    expect(g.state).toBe("CLOSE_ALL_LOCK");
+    expect(guardRequiresCloseAll(g)).toBe(true);
+    expect(guardAllowsEntries(g)).toBe(false);
+
+    g = guardInit(10_000, Date.parse("2026-12-10T10:00:00Z"));
+    g = guardEvaluate(g, account, {
+      equity: 10_000,
+      botDailyPnl: 80, // 0.8% > 0.75%
+      marginLevelPct: 500,
+      marginUsagePct: 5,
+      nowMs: Date.parse("2026-12-10T11:00:00Z"),
+    });
+    expect(g.state).toBe("ENTRY_LOCK");
+    expect(guardRequiresCloseAll(g)).toBe(false);
+
+    g = guardInit(10_000, Date.parse("2026-12-10T10:00:00Z"));
+    g = guardEvaluate(g, account, {
+      equity: 10_000,
+      botDailyPnl: 0,
+      marginLevelPct: 200,
+      marginUsagePct: 5,
+      nowMs: Date.parse("2026-12-10T11:00:00Z"),
+    });
+    expect(g.reason).toBe("MARGIN_LEVEL");
+
+    g = guardInit(10_000, Date.parse("2026-12-10T10:00:00Z"));
+    g = guardEvaluate(g, { ...account, AccountMaxPeakDrawdownPct: 4 }, {
+      equity: 9_500, // 5% DD from HWM 10000
+      botDailyPnl: 0,
+      marginLevelPct: 500,
+      marginUsagePct: 5,
+      nowMs: Date.parse("2026-12-10T11:00:00Z"),
+    });
+    expect(g.state).toBe("HALTED");
+    expect(guardResetHalt(g, false)).toBeNull();
+    expect(guardResetHalt(g, true)?.state).toBe("OK");
+  });
+
+  it("clears daily locks on the next broker day", () => {
+    let g = guardInit(10_000, Date.parse("2026-12-10T10:00:00Z"));
+    g = guardEvaluate(g, account, {
+      equity: 10_000,
+      botDailyPnl: 80,
+      marginLevelPct: 500,
+      marginUsagePct: 5,
+      nowMs: Date.parse("2026-12-10T11:00:00Z"),
+    });
+    expect(g.state).toBe("ENTRY_LOCK");
+    g = guardEvaluate(g, account, {
+      equity: 10_000,
+      botDailyPnl: 0,
+      marginLevelPct: 500,
+      marginUsagePct: 5,
+      nowMs: Date.parse("2026-12-11T01:00:00Z"),
+    });
+    expect(g.state).toBe("OK");
+  });
+});
+
+describe("ExposureCap", () => {
+  it("blocks second basket when MaxConcurrentBaskets=1 and reduces volume to fit", () => {
+    const blocked = applyExposureCap({
+      preset: account,
+      open: { openRiskMoney: 10, openNotionalMoney: 1000, goldDirection: 0, silverDirection: 1 },
+      metal: "XAU",
+      proposedDirection: 1,
+      equity: 10_000,
+      proposedRiskMoney: 20,
+      proposedNotionalMoney: 5000,
+      proposedVolume: 0.1,
+      volumeMin: 0.01,
+      volumeStep: 0.01,
+      corrMode: "SAME_DIRECTION_FULL",
+    });
+    expect(blocked.reason).toBe("MAX_BASKETS");
+
+    const opposite = applyExposureCap({
+      preset: { ...account, MaxConcurrentBaskets: 2 },
+      open: { openRiskMoney: 0, openNotionalMoney: 0, goldDirection: 0, silverDirection: 1 },
+      metal: "XAU",
+      proposedDirection: -1,
+      equity: 10_000,
+      proposedRiskMoney: 10,
+      proposedNotionalMoney: 1000,
+      proposedVolume: 0.05,
+      volumeMin: 0.01,
+      volumeStep: 0.01,
+      corrMode: "BLOCK_OPPOSITE",
+    });
+    expect(opposite.reason).toBe("BLOCK_OPPOSITE");
+
+    const reduced = applyExposureCap({
+      preset: { ...account, MaxCombinedOpenRiskPct: 0.4 },
+      open: { openRiskMoney: 30, openNotionalMoney: 0, goldDirection: 0, silverDirection: 0 },
+      metal: "XAU",
+      proposedDirection: 1,
+      equity: 10_000, // max risk money = 40
+      proposedRiskMoney: 40,
+      proposedNotionalMoney: 1000,
+      proposedVolume: 0.1,
+      volumeMin: 0.01,
+      volumeStep: 0.01,
+      corrMode: "SAME_DIRECTION_FULL",
+    });
+    expect(reduced.allowed).toBe(true);
+    expect(reduced.reason).toBe("CAP_REDUCED");
+    expect(reduced.volume).toBeLessThan(0.1);
+  });
+});
+
+describe("Calendar gates", () => {
+  it("stands aside for news, rollover and Friday flat", () => {
+    const news = Date.parse("2026-12-10T15:00:00Z");
+    expect(sessionAllowsEntries(Date.parse("2026-12-10T14:40:00Z"), news).reason).toBe("NEWS_BLACKOUT");
+    expect(sessionAllowsEntries(Date.parse("2026-12-10T21:05:00Z"), null).reason).toBe("ROLLOVER");
+    expect(sessionAllowsEntries(Date.parse("2026-12-11T23:45:00Z"), null).reason).toBe("WEEKEND_FLAT"); // Friday
+    expect(sessionAllowsEntries(Date.parse("2026-12-10T12:00:00Z"), null).allow).toBe(true);
+  });
+});
+
+describe("Signal score and confidence sizing", () => {
+  it("composes a 0–100 score and never sizes above the basket budget", () => {
+    expect(weightsValid(defaultWeights)).toBe(true);
+    const score = composeScore(defaultWeights, true, {
+      trend: 20,
+      momentum: 15,
+      volatility: scoreVolatility(50),
+      volume: scoreVolume(2),
+      session: 10,
+      spread: 10,
+      room: 15,
+    });
+    expect(score).toBe(100);
+
+    const rejected = composeScore(defaultWeights, false, {
+      trend: 20, momentum: 15, volatility: 15, volume: 15, session: 10, spread: 10, room: 15,
+    });
+    expect(rejected).toBe(0);
+
+    const gold = goldPreset("conservative");
+    const sized = computeBasketVolume({
+      equity: 10_000,
+      maxBasketRiskPct: gold.MaxBasketRiskPct,
+      stopDistancePrice: 5,
+      tickSize: 0.01,
+      tickValue: 0.01, // $0.01 per 0.01 move per lot → 500 ticks * 0.01 = $5/lot
+      volumeMin: 0.01,
+      volumeStep: 0.01,
+      maxTotalLots: gold.MaxTotalLots,
+      score: 65,
+      minSignalScore: 65,
+      confidenceMode: "ON",
+    });
+    // share 50% → budget = 10000 * 0.25% * 0.5 = 12.5; risk/lot = 5/0.01*0.01=5 → vol≈2.5 capped by MaxTotalLots 0.1
+    expect(sized.reason).toBe("OK");
+    expect(sized.share).toBe(0.5);
+    expect(sized.riskMoney).toBeLessThanOrEqual(10_000 * gold.MaxBasketRiskPct * sized.share / 100 + 1e-6);
+
+    const full = computeBasketVolume({
+      equity: 10_000,
+      maxBasketRiskPct: gold.MaxBasketRiskPct,
+      stopDistancePrice: 5,
+      tickSize: 0.01,
+      tickValue: 0.01,
+      volumeMin: 0.01,
+      volumeStep: 0.01,
+      maxTotalLots: gold.MaxTotalLots,
+      score: 90,
+      minSignalScore: 65,
+      confidenceMode: "ON",
+    });
+    expect(full.share).toBe(1);
+    expect(full.riskMoney).toBeLessThanOrEqual(10_000 * gold.MaxBasketRiskPct / 100 + 1e-6);
+  });
+});
+
+describe("Entry latency logging", () => {
+  it("records bar-to-send and send-to-fill with p95 under 1000 ms on fixtures", () => {
+    const samples = [120, 80, 200, 450, 90, 110, 300, 150, 180, 220].map((barToSend, i) => {
+      const bar = 1_000_000 + i * 10_000;
+      const send = bar + barToSend;
+      const fill = send + 40;
+      return entryLatency(bar, send, fill).barToSendMs;
+    });
+    expect(latencyP95(samples)).toBeLessThan(1000);
+  });
+});

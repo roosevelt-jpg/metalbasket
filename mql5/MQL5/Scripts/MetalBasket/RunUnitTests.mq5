@@ -8,6 +8,11 @@
 #include <MetalBasket/Types.mqh>
 #include <MetalBasket/Config.mqh>
 #include <MetalBasket/MetalContext.mqh>
+#include <MetalBasket/AccountGuard.mqh>
+#include <MetalBasket/ExposureCap.mqh>
+#include <MetalBasket/Calendar.mqh>
+#include <MetalBasket/Risk.mqh>
+#include <MetalBasket/Signals.mqh>
 
 void OnStart()
 {
@@ -16,29 +21,24 @@ void OnStart()
    const MbMetalPreset silver = MbSilverPreset("conservative");
    const MbAccountPreset account = MbAccountPresetFromProfile("conservative");
    string err;
-   if(!MbValidateMetalVsAccount(gold, account, err))
+   if(!MbValidateMetalVsAccount(gold, account, err)) { Print("FAIL gold vs account: ", err); failed++; }
+   if(!MbValidateMetalVsAccount(silver, account, err)) { Print("FAIL silver vs account: ", err); failed++; }
+   if(gold.MaxBasketRiskPct > HARD_MAX_BASKET_RISK_PCT) { Print("FAIL gold hard limit"); failed++; }
+   if(silver.MinSignalScore < 70) { Print("FAIL silver MinSignalScore default"); failed++; }
+
+   MbScoreWeights weights;
+   MbDefaultScoreWeights(weights);
+   if(!MbScoreWeightsValid(weights)) { Print("FAIL score weights"); failed++; }
+   if(MbConfidenceShare(65, 65, MB_CONFIDENCE_ON) > 0.5 + 1e-9) { Print("FAIL confidence share"); failed++; }
+
+   MbAccountGuard guard;
+   MbGuardInit(guard, 10000.0, TimeCurrent());
+   if(MbGuardEvaluate(guard, account, 10000.0, -200.0, 500.0, 5.0, TimeCurrent()) != MB_GUARD_CLOSE_ALL_LOCK)
    {
-      Print("FAIL gold vs account: ", err);
-      failed++;
-   }
-   if(!MbValidateMetalVsAccount(silver, account, err))
-   {
-      Print("FAIL silver vs account: ", err);
-      failed++;
-   }
-   if(gold.MaxBasketRiskPct > HARD_MAX_BASKET_RISK_PCT)
-   {
-      Print("FAIL gold hard limit");
-      failed++;
-   }
-   if(silver.MinSignalScore < 70)
-   {
-      Print("FAIL silver MinSignalScore default");
+      Print("FAIL daily loss guard");
       failed++;
    }
 
-   MbMetalContext ctx;
-   // Symbol resolution needs a live terminal; skip when symbols are absent.
    Print("MetalBasket unit script checks finished. failed=", failed,
          " (full suite: pnpm --filter @metalbasket/mql5 test)");
 }

@@ -14,6 +14,12 @@
 #include <MetalBasket/Config.mqh>
 #include <MetalBasket/SymbolResolver.mqh>
 #include <MetalBasket/MetalContext.mqh>
+#include <MetalBasket/AccountGuard.mqh>
+#include <MetalBasket/ExposureCap.mqh>
+#include <MetalBasket/Calendar.mqh>
+#include <MetalBasket/Risk.mqh>
+#include <MetalBasket/Signals.mqh>
+#include <MetalBasket/Execution.mqh>
 #include <MetalBasket/LinkStore.mqh>
 #include <MetalBasket/Json.mqh>
 
@@ -29,10 +35,19 @@ input bool   AllowLiveTrading     = false;
 input long   ConfirmLiveAccount   = 0;
 input ENUM_MB_ENTRY_MODE EntryMode = MB_ENTRY_BAR_CLOSE;
 input ENUM_MB_CONFIDENCE ConfidenceSizing = MB_CONFIDENCE_ON;
+input int    NewsBeforeMinutes = 30;
+input int    NewsAfterMinutes = 30;
+input int    RolloverExcludeMinutes = 15;
+input int    FridayFlatMinutes = 30;
+input bool   CloseBeforeWeekend = true;
+input ENUM_MB_CORR_MODE CorrelationMode = MB_CORR_SAME_DIRECTION_FULL;
+input ENUM_MB_METAL PriorityMetal = MB_METAL_XAU;
 
 MbMetalContext g_gold;
 MbMetalContext g_silver;
 MbAccountPreset g_account;
+MbAccountGuard g_guard;
+MbCalendarConfig g_calendar;
 string g_init_error = "";
 
 int OnInit()
@@ -89,9 +104,18 @@ int OnInit()
       return INIT_FAILED;
    }
 
-   Print("MetalBasket core ready. Gold=", g_gold.symbol, " state=", MbStateName(g_gold.state),
+   MbGuardInit(g_guard, AccountInfoDouble(ACCOUNT_EQUITY), TimeCurrent());
+   MbCalendarDefaults(g_calendar);
+   g_calendar.NewsBeforeMinutes = NewsBeforeMinutes;
+   g_calendar.NewsAfterMinutes = NewsAfterMinutes;
+   g_calendar.RolloverExcludeMinutes = RolloverExcludeMinutes;
+   g_calendar.FridayFlatMinutes = FridayFlatMinutes;
+   g_calendar.CloseBeforeWeekend = CloseBeforeWeekend;
+
+   Print("MetalBasket ready. Gold=", g_gold.symbol, " state=", MbStateName(g_gold.state),
          " Silver=", g_silver.symbol, " state=", MbStateName(g_silver.state),
-         " Profile=", Profile, " EntryMode=", (EntryMode == MB_ENTRY_INTRABAR ? "INTRABAR" : "BAR_CLOSE"),
+         " Profile=", Profile, " Guard=", MbGuardName(g_guard.state),
+         " EntryMode=", (EntryMode == MB_ENTRY_INTRABAR ? "INTRABAR" : "BAR_CLOSE"),
          " Confidence=", (ConfidenceSizing == MB_CONFIDENCE_ON ? "ON" : "OFF"));
 
    EventSetMillisecondTimer(250);
@@ -106,8 +130,44 @@ void OnDeinit(const int reason)
 
 void OnTimer()
 {
-   // Session 10: keep contexts warm and refresh telemetry snapshot.
-   // New-bar signal evaluation and OrderSend arrive in session 11.
+   const double equity = AccountInfoDouble(ACCOUNT_EQUITY);
+   const double marginLevel = AccountInfoDouble(ACCOUNT_MARGIN_LEVEL);
+   const double margin = AccountInfoDouble(ACCOUNT_MARGIN);
+   const double marginUsage = (equity > 0 && margin > 0) ? (100.0 * margin / equity) : 0;
+   // Bot daily PnL is filled from basket accounting in a later pass; 0 keeps guard OK in core boot.
+   MbGuardEvaluate(g_guard, g_account, equity, 0.0, marginLevel, marginUsage, TimeCurrent());
+
+   string calReason;
+   bool closeOpen = false;
+   const bool sessionOk = MbSessionAllowsEntries(TimeGMT(), 0, g_calendar, calReason, closeOpen);
+   if(!sessionOk && closeOpen)
+   {
+      // Weekend flat: request exits; actual closes land with Execution in a later hardening pass.
+      string err;
+      if(MbIsBasketActive(g_gold)) MbTransition(g_gold, MB_STATE_EXITING, TimeCurrent(), err);
+      if(MbIsBasketActive(g_silver)) MbTransition(g_silver, MB_STATE_EXITING, TimeCurrent(), err);
+   }
+   if(MbGuardRequiresCloseAll(g_guard))
+   {
+      string err;
+      if(MbIsBasketActive(g_gold)) MbTransition(g_gold, MB_STATE_EXITING, TimeCurrent(), err);
+      if(MbIsBasketActive(g_silver)) MbTransition(g_silver, MB_STATE_EXITING, TimeCurrent(), err);
+   }
+
+   // Entry path is gated by sessionOk + guard + caps; OrderSend stays local-only (no network trade cmds).
+   if(!sessionOk && g_gold.enabled && g_gold.state == MB_STATE_IDLE)
+      g_gold.blockReason = calReason;
+   if(!sessionOk && g_silver.enabled && g_silver.state == MB_STATE_IDLE)
+      g_silver.blockReason = calReason;
+   if(sessionOk)
+   {
+      if(g_gold.blockReason == "WEEKEND_FLAT" || g_gold.blockReason == "ROLLOVER" || g_gold.blockReason == "NEWS_BLACKOUT")
+         g_gold.blockReason = "";
+      if(g_silver.blockReason == "WEEKEND_FLAT" || g_silver.blockReason == "ROLLOVER" || g_silver.blockReason == "NEWS_BLACKOUT")
+         g_silver.blockReason = "";
+   }
+   // PriorityMetal / CorrelationMode / ConfidenceSizing / EntryMode are consulted when signal+size run.
+
    if(g_gold.enabled && g_gold.state == MB_STATE_COOLDOWN && TimeCurrent() >= g_gold.cooldownUntil)
    {
       string error;
@@ -158,7 +218,7 @@ void WriteStateSnapshot()
       + "\"equity\":" + MbJsonNumber(AccountInfoDouble(ACCOUNT_EQUITY), 2) + ","
       + "\"balance\":" + MbJsonNumber(AccountInfoDouble(ACCOUNT_BALANCE), 2)
       + "},"
-      + "\"guard\":{\"state\":" + MbJsonString("OK") + "},"
+      + "\"guard\":{\"state\":" + MbJsonString(MbGuardName(g_guard.state)) + ",\"reason\":" + MbJsonString(g_guard.reason) + "},"
       + "\"metals\":[" + MetalJson(g_gold) + "," + MetalJson(g_silver) + "],"
       + "\"settings\":{\"appliedVersion\":0,\"profile\":" + MbJsonString(Profile) + "},"
       + "\"versions\":{\"ea\":" + MbJsonString("2.0.0") + ",\"link\":" + MbJsonString("2.0.0") + ",\"terminal\":" + IntegerToString(TerminalInfoInteger(TERMINAL_BUILD)) + "}"
