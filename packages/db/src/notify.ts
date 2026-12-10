@@ -71,6 +71,7 @@ export async function detectOfflineAccounts(now = new Date()) {
     const seen = account.accountStatus?.lastSeenAt ?? account.device?.lastSeenAt ?? null;
     const link = `/app/accounts/${account.id}`;
     const state = linkState(seen, now);
+    const sample = account.accountStatus?.sampleData ? "Sample data. " : "";
     if (state === "OFFLINE") {
       const recent = await prisma.notification.findFirst({
         where: {
@@ -86,7 +87,7 @@ export async function detectOfflineAccounts(now = new Date()) {
         type: "ACCOUNT_OFFLINE",
         severity: "WARNING",
         title: "Account offline",
-        body: `No heartbeat for login ${account.mt5Login}. This alert is sent at most once every 6 hours.`,
+        body: `${sample}No heartbeat for login ${account.mt5Login}. This alert is sent at most once every 6 hours.`,
         link,
       });
       sent += 1;
@@ -107,7 +108,7 @@ export async function detectOfflineAccounts(now = new Date()) {
         type: "BACK_ONLINE",
         severity: "INFO",
         title: "Back online",
-        body: `Login ${account.mt5Login} sent a heartbeat.`,
+        body: `${sample}Login ${account.mt5Login} sent a heartbeat.`,
         link,
       });
       sent += 1;

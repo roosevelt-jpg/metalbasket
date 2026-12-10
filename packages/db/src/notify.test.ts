@@ -52,6 +52,10 @@ describe("notifications and tickets", () => {
     expect(first).toBeGreaterThan(0);
     expect(second).toBe(0);
     expect(offline).toBe(1);
+    const note = await prisma.notification.findFirst({
+      where: { userId: user.id, type: "ACCOUNT_OFFLINE", channel: "IN_APP" },
+    });
+    expect(note?.body).toContain("Sample data.");
 
     await prisma.accountStatus.update({
       where: { tradingAccountId: account.id },
