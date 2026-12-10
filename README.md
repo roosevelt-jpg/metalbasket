@@ -23,4 +23,13 @@ Web: `http://127.0.0.1:3000`. Ingest: `http://127.0.0.1:4000/healthz`.
 
 ## Sample data
 
-The seed creates one admin and three subscribers in different journey states, plus demo telemetry. The dashboard labels that telemetry as sample data. It is not a live account and not a performance claim.
+The seed creates one admin and three subscribers, plus demo telemetry. The dashboard labels that telemetry as sample data. It is not a live account and not a performance claim.
+
+| Email | Role | State |
+| --- | --- | --- |
+| admin@metalbasket.example | Admin | TOTP enabled. Sample secret `JBSWY3DPEHPK3PXP` (base32, not a production secret) |
+| onboarding@metalbasket.example | User | Consented, no MT5 account yet |
+| pending@metalbasket.example | User | MT5 login submitted, waiting for verification |
+| demo@metalbasket.example | User | Verified demo account `51234567` with sample telemetry |
+
+Sign-in uses a magic link. With `EMAIL_TRANSPORT=console` the link is printed in the web server log. Google sign-in is wired, and it needs a real client id before it can complete.

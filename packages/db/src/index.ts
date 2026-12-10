@@ -1,1 +1,22 @@
-export const packageName = "@metalbasket/db" as const;
+import { existsSync } from "node:fs";
+import { PrismaClient } from "@prisma/client";
+
+const envFile = new URL("../.env", import.meta.url);
+if (!process.env.DATABASE_URL && existsSync(envFile)) {
+  process.loadEnvFile(envFile);
+}
+
+const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
+
+export const prisma =
+  globalForPrisma.prisma ??
+  new PrismaClient({
+    log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
+  });
+
+if (process.env.NODE_ENV !== "production") {
+  globalForPrisma.prisma = prisma;
+}
+
+export { PrismaClient };
+export type { Role } from "@prisma/client";
