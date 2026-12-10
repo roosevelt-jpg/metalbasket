@@ -14,6 +14,7 @@ describe("session 18 launch docs", () => {
     }
     const forward = readFileSync(resolve(root, "docs/FORWARD_TEST.md"), "utf8");
     expect(forward).toMatch(/Sample · not live demo|Sample · Hypothetical/i);
-    expect(forward).toMatch(/Blocked.*9–12|sessions 9–12/i);
+    expect(forward).toMatch(/Blocked.*MetaEditor|MetaEditor compile/i);
+    expect(existsSync(resolve(root, "docs/A11Y.md"))).toBe(true);
   });
 });

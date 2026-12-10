@@ -21,7 +21,9 @@ export default async function SupportListPage({ searchParams }: { searchParams: 
     <main className="px-4 py-6">
       <h1 className="text-2xl font-semibold">Support</h1>
       <form className="mt-3" action="/app/support">
-        <input name="q" defaultValue={q} placeholder="Search FAQ" className="min-h-11 w-full max-w-md rounded-md border border-[var(--border)] bg-[var(--bg)] px-3" />
+        <label className="block max-w-md text-sm">Search FAQ
+          <input name="q" defaultValue={q} className="mt-1 min-h-11 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3" />
+        </label>
       </form>
       {query ? (
         <ul className="mt-3 space-y-2 text-sm">
@@ -42,8 +44,12 @@ export default async function SupportListPage({ searchParams }: { searchParams: 
             {accounts.map((account) => <option key={account.id} value={account.id}>{account.mt5Login}</option>)}
           </select>
         </label>
-        <input name="subject" required placeholder="Subject" className="w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-3" />
-        <textarea name="body" required placeholder="What happened?" className="min-h-28 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-3" />
+        <label className="block">Subject
+          <input name="subject" required className="mt-1 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-3" />
+        </label>
+        <label className="block">What happened?
+          <textarea name="body" required className="mt-1 min-h-28 w-full rounded-md border border-[var(--border)] bg-[var(--bg)] px-3 py-3" />
+        </label>
         <label><input name="attachDiagnostics" type="checkbox" defaultChecked /> Attach diagnostics</label>
         <button className="min-h-11 rounded-md bg-[var(--primary)] px-4 text-[var(--on-primary)]" type="submit">Open ticket</button>
       </form>

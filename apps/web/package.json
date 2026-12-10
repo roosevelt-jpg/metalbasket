@@ -8,7 +8,8 @@
     "start": "next start --hostname 127.0.0.1 --port 3000",
     "lint": "eslint src",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:a11y": "vitest run src/a11y/axe-key-pages.test.ts"
   },
   "dependencies": {
     "@auth/prisma-adapter": "2.7.4",
@@ -29,13 +30,16 @@
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.1",
+    "@types/jsdom": "^30.0.0",
     "@types/node": "^22.15.3",
     "@types/nodemailer": "6.4.17",
     "@types/qrcode": "^1.5.6",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
+    "axe-core": "^4.14.1",
     "eslint": "^9.26.0",
     "eslint-config-next": "^15.3.1",
+    "jsdom": "^31.1.0",
     "postcss": "^8.5.3",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.8.3",

@@ -35,14 +35,15 @@ Engineering scaffolding for SPEC sessions **1–22** is on `main`. Buy guide: **
 | Forward-test + Telegram/Stripe/USDT ops checklists | Done; `docs/FORWARD_TEST.md`, `docs/OPERATIONS.md` |
 | Bot daily P&L into AccountGuard (not stubbed 0) | Done (`PnL.mqh` + sim `botDailyPnl`) |
 | Economic calendar / high-impact USD news feed | Done (`NewsFeed.mqh` + `UseNewsFilter`; live MetaEditor confirm still open) |
+| Full axe CI on key pages | Done (`pnpm --filter @metalbasket/web test:a11y`; shells + support form labels) |
 
 ## Still partial
 
 | Item | Notes |
 | --- | --- |
-| Full axe CI on every key page | Labels/alt improved; full axe suite not automated |
 | Live Sentry/backup redaction against production sinks | Ops after you buy Sentry |
 | EA kill-switch ack on a real terminal | Needs MetaEditor + MetalLink |
+| Lighthouse color-contrast on real CSS | axe jsdom skips `color-contrast`; run Lighthouse on a deployed preview for AA contrast |
 
 ## Your next purchases (short)
 
