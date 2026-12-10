@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { headers } from "next/headers";
+import { MaintenanceGate } from "@/components/maintenance-gate";
 import { Providers } from "./providers";
 import "./globals.css";
 
@@ -29,12 +30,15 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  // Reading the middleware nonce opts Next.js into attaching it to framework scripts.
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  const headerList = await headers();
+  const nonce = headerList.get("x-nonce") ?? undefined;
+  const pathname = headerList.get("x-pathname") ?? "/";
   return (
     <html lang="en" className={`dark ${inter.variable} ${mono.variable}`}>
       <body className="bg-[var(--bg)] font-sans text-[var(--text)] antialiased" data-nonce={nonce}>
-        <Providers>{children}</Providers>
+        <Providers>
+          <MaintenanceGate pathname={pathname}>{children}</MaintenanceGate>
+        </Providers>
       </body>
     </html>
   );

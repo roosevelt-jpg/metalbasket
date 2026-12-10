@@ -10,6 +10,7 @@ export default auth((request) => {
   const nonce = btoa(crypto.randomUUID()).replace(/[^a-zA-Z0-9]/g, "").slice(0, 24);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("x-pathname", request.nextUrl.pathname);
 
   const withHeaders = (response: NextResponse) => {
     for (const [key, value] of Object.entries(securityHeaders(nonce))) {

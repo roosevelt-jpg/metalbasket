@@ -11,6 +11,18 @@
 5. The next EA heartbeat envelope has `runState.fleetPaused: true`.
 6. Release the same way with a reason. Audit again.
 
+### Platform dry-run (no EA required)
+
+```bash
+pnpm --filter @metalbasket/db test
+```
+
+Confirm the kill-switch unit tests pass (`setKillSwitch` writes FleetControl and an audit row; control envelopes expose `fleetPaused`). EA acknowledgement on a live demo terminal remains blocked until sessions 9–12.
+
+## Maintenance mode
+
+Set `MAINTENANCE_MODE` to `true` in Admin → App settings (or `MAINTENANCE_MODE=true` in the web env). Users see the maintenance screen; `/admin`, `/login`, `/2fa`, `/support`, `/api/healthz` and `/api/auth/*` stay reachable. EAs keep trading on the terminal.
+
 ## Ingest outage
 
 1. Check `GET http://127.0.0.1:4000/healthz` and `GET http://127.0.0.1:3000/api/healthz`.
@@ -50,3 +62,9 @@ Point-in-time recovery: before launch, enable continuous backup / PITR on the ma
 ## Sentry
 
 `@sentry/nextjs` and `@sentry/node` are installed. Leave `SENTRY_DSN` empty or `dummy` in local and CI so `enabled: false` and nothing is sent. Set a real DSN only in the host secret manager.
+
+## Launch prep
+
+- Forward-test protocol: `docs/FORWARD_TEST.md`
+- Launch gate status: `docs/LAUNCH_GATE.md`
+- Counsel brief: `docs/LEGAL_REVIEW.md`

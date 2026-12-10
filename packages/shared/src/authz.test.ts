@@ -60,6 +60,14 @@ describe("decideAccess", () => {
     expect(
       decideAccess({ pathname: "/login", role: null, totpEnabled: false, twoFactorVerified: false }),
     ).toBe("allow");
+    expect(
+      decideAccess({
+        pathname: "/this-route-does-not-exist",
+        role: null,
+        totpEnabled: false,
+        twoFactorVerified: false,
+      }),
+    ).toBe("allow");
   });
 });
 

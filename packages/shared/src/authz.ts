@@ -12,6 +12,7 @@ const PUBLIC_PREFIXES = [
   "/signup",
   "/verify",
   "/support",
+  "/maintenance",
   "/dev/components",
   "/robots.txt",
   "/sitemap.xml",
@@ -19,15 +20,26 @@ const PUBLIC_PREFIXES = [
   "/checker",
 ];
 
+/** Paths that require a signed-in session (everything else may 404 publicly). */
+const PRIVATE_PREFIXES = ["/app", "/admin", "/onboarding", "/2fa"];
+
 const SUPPORT_DENIED_PREFIXES = ["/admin/settings", "/admin/referral"];
 
 export const STEP_UP_WINDOW_MS = 5 * 60 * 1000;
+
+export function isPrivatePath(pathname: string): boolean {
+  return PRIVATE_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+}
 
 export function isPublicPath(pathname: string): boolean {
   if (pathname.startsWith("/api/auth")) return true;
   if (pathname === "/api/webhooks/stripe") return true;
   if (pathname === "/api/healthz") return true;
-  return PUBLIC_PREFIXES.some((prefix) => pathname === prefix || (prefix !== "/" && pathname.startsWith(`${prefix}/`)));
+  if (PUBLIC_PREFIXES.some((prefix) => pathname === prefix || (prefix !== "/" && pathname.startsWith(`${prefix}/`)))) {
+    return true;
+  }
+  // Unknown non-private paths render the public 404 instead of bouncing to login.
+  return !isPrivatePath(pathname) && !pathname.startsWith("/api/");
 }
 
 export function isStepUpFresh(
