@@ -6,8 +6,9 @@
 
 // Unvalidated engineering starting points for demo testing, not recommendations.
 
-MbMetalPreset MbClampMetalPreset(MbMetalPreset p, const bool gold)
+MbMetalPreset MbClampMetalPreset(const MbMetalPreset &src, const bool gold)
 {
+   MbMetalPreset p = src;
    p.MaxPositions = MbClampInt(p.MaxPositions, 1, HARD_MAX_POSITIONS);
    p.MaxBasketRiskPct = MbClamp(p.MaxBasketRiskPct, 0.05, HARD_MAX_BASKET_RISK_PCT);
    p.BasketTargetPct = MbClamp(p.BasketTargetPct, 0.05, HARD_MAX_BASKET_RISK_PCT);
@@ -20,8 +21,9 @@ MbMetalPreset MbClampMetalPreset(MbMetalPreset p, const bool gold)
    return p;
 }
 
-MbAccountPreset MbClampAccountPreset(MbAccountPreset p)
+MbAccountPreset MbClampAccountPreset(const MbAccountPreset &src)
 {
+   MbAccountPreset p = src;
    p.AccountDailyLossLimitPct = MbClamp(p.AccountDailyLossLimitPct, 0.1, HARD_MAX_ACCOUNT_DAILY_LOSS_PCT);
    p.AccountDailyProfitTargetPct = MbClamp(p.AccountDailyProfitTargetPct, 0.1, HARD_MAX_ACCOUNT_DAILY_LOSS_PCT);
    p.AccountMaxPeakDrawdownPct = MbClamp(p.AccountMaxPeakDrawdownPct, 0.5, HARD_MAX_ACCOUNT_PEAK_DD_PCT);
