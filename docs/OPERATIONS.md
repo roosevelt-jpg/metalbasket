@@ -97,7 +97,7 @@ Dry-run friendly. Do not paste real bot tokens, Stripe secrets, or wallet keys i
 | --- | --- | --- |
 | 1 | Create bot via BotFather; set `TELEGRAM_BOT_TOKEN` + `TELEGRAM_BOT_USERNAME` in host env | Webhook dry-run logs or live `/start` links a user |
 | 2 | Create signals supergroup; add bot as admin (invite + ban); set `TELEGRAM_SIGNALS_GROUP_ID` | **Get group invite** returns a real invite (not dry-run) |
-| 3 | Optional `TELEGRAM_WEBHOOK_SECRET`; `setWebhook` with `message` + `chat_member` | Webhook accepts updates |
+| 3 | Set a real `TELEGRAM_WEBHOOK_SECRET`; `setWebhook` with `message` + `chat_member` | Webhook accepts updates only when the secret matches |
 | 4 | Cron `pnpm jobs:access-expiry` hourly | Expired users kicked + bots PAUSE |
 | 5 | Dashboard: Telegram link → join group → overview daily P&L calendar | Calendar shows `DailyStat` (sample rows labelled) |
 

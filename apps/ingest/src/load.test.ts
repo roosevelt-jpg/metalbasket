@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createApp } from "./app.js";
 import { requestMac } from "./sign.js";
-import type { HeartbeatBody, IngestEvent, IngestStore, PairedDevice, Pairing } from "./store.js";
+import type { IngestStore, PairedDevice, Pairing } from "./store.js";
 
 const TERMINALS = 1000;
 const P95_BUDGET_MS = 200;
@@ -21,15 +21,15 @@ function multiStore(count: number): IngestStore & { devices: Map<string, PairedD
   }
   return {
     devices,
-    async findPairing(_code: string): Promise<Pairing | null> {
+    async findPairing(): Promise<Pairing | null> {
       return null;
     },
     async completePairing() {},
     async findDevice(deviceId) {
       return devices.get(deviceId) ?? null;
     },
-    async saveHeartbeat(_device: PairedDevice, _body: HeartbeatBody) {},
-    async saveEvents(_device: PairedDevice, _events: IngestEvent[]) {
+    async saveHeartbeat() {},
+    async saveEvents() {
       return 0;
     },
   };
@@ -83,7 +83,6 @@ describe("ingest load", () => {
 
     const p95 = percentile(latencies, 0.95);
     const p50 = percentile(latencies, 0.5);
-    // eslint-disable-next-line no-console
     console.info(`[load] terminals=${TERMINALS} p50=${p50.toFixed(2)}ms p95=${p95.toFixed(2)}ms`);
     expect(p95).toBeLessThan(P95_BUDGET_MS);
     await app.close();

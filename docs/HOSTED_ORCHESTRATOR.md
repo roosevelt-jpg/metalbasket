@@ -31,8 +31,9 @@ Agent API (pull model):
 
 Auth:
 
-- Production path: mutual TLS peer CN via `x-client-cert-cn` (terminator-set).
-- Local/scaffold: `ORCHESTRATOR_AGENT_TOKEN` + `x-agent-host` / `x-agent-token`.
+- Production path: mutual TLS. The orchestrator reads the verified peer certificate CN from the TLS socket. Caller-set certificate headers are ignored.
+- Set `ORCHESTRATOR_TLS_KEY`, `ORCHESTRATOR_TLS_CERT`, and `ORCHESTRATOR_TLS_CA` together. Partial TLS config refuses to start.
+- Local/scaffold: `ORCHESTRATOR_AGENT_TOKEN` + `x-agent-host` / `x-agent-token`. If the token is unset and no verified client certificate is present, agent routes return 401.
 
 Fake agent (`src/fake-agent.ts`) heartbeats, pulls a `PROVISION` job, unwraps with agent KMS identity, reports `SUCCEEDED` / instance `RUNNING`. Plaintext never returns to the orchestrator.
 

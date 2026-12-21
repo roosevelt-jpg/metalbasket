@@ -34,7 +34,7 @@ export async function initWebSentry(): Promise<void> {
     tracesSampleRate: 0.1,
     enabled: true,
     beforeSend(event) {
-      return scrubSentryEvent(event as unknown as Record<string, unknown>) as typeof event;
+      return scrubSentryEvent(event as unknown as Record<string, unknown>) as unknown as typeof event;
     },
   });
 }

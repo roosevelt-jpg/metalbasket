@@ -29,7 +29,7 @@ Open baskets are **not** force-closed; broker stops remain. Heartbeat lease expi
 | --- | --- |
 | `TELEGRAM_BOT_TOKEN` | From [@BotFather](https://t.me/BotFather). Dummy/missing → dry-run (console + `TELEGRAM` notification row) |
 | `TELEGRAM_BOT_USERNAME` | Bot username without `@` (default `MetalBasketBot`) |
-| `TELEGRAM_WEBHOOK_SECRET` | Optional; sent as `secret_token` when setting webhook; checked via `X-Telegram-Bot-Api-Secret-Token` |
+| `TELEGRAM_WEBHOOK_SECRET` | Required for webhook updates; sent as `secret_token` when setting webhook; checked via `X-Telegram-Bot-Api-Secret-Token`. Missing or dummy values reject the webhook |
 | `TELEGRAM_SIGNALS_GROUP_ID` | Supergroup chat id; bot must be admin (invite users + ban). Empty → dry-run invites/kicks |
 
 ## Set webhook (production)

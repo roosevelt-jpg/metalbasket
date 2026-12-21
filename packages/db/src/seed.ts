@@ -1,9 +1,22 @@
+import { existsSync } from "node:fs";
 import { encryptString, hashPairingCode } from "@metalbasket/shared/crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "./index.js";
 
-const SAMPLE_TOTP_SECRET = "JBSWY3DPEHPK3PXP";
-const SAMPLE_DEVICE_SECRET = "sample-device-secret-not-for-production";
+for (const envFile of ["../../../.env.local", "../../../.env", "../.env"]) {
+  const url = new URL(envFile, import.meta.url);
+  if (existsSync(url)) {
+    process.loadEnvFile(url);
+  }
+}
+
+function requireSeedSecret(name: "SEED_ADMIN_TOTP_SECRET" | "SEED_DEVICE_SECRET"): string {
+  const value = process.env[name]?.trim() ?? "";
+  if (!value) {
+    throw new Error(`${name} must be set to seed local demo data`);
+  }
+  return value;
+}
 
 const disclosure =
   "We receive a rebate from PU Prime based on your trading volume. The bot does not trade more often to increase that rebate.";
@@ -16,7 +29,7 @@ async function upsertUser(input: {
   country: string;
   totp?: boolean;
 }) {
-  const totpSecretEnc = input.totp ? encryptString(SAMPLE_TOTP_SECRET) : null;
+  const totpSecretEnc = input.totp ? encryptString(requireSeedSecret("SEED_ADMIN_TOTP_SECRET")) : null;
   return prisma.user.upsert({
     where: { email: input.email },
     update: {
@@ -54,6 +67,7 @@ async function recordConsents(userId: string) {
 }
 
 async function main() {
+  const deviceSecret = requireSeedSecret("SEED_DEVICE_SECRET");
   const admin = await upsertUser({
     email: "admin@metalbasket.example",
     name: "Sample Admin",
@@ -230,7 +244,7 @@ async function main() {
     where: { tradingAccountId: demoAccount.id },
     update: {
       status: "PAIRED",
-      deviceSecretEnc: encryptString(SAMPLE_DEVICE_SECRET),
+      deviceSecretEnc: encryptString(deviceSecret),
       pairingCodeHash: null,
       eaVersion: "2.0.0",
       linkVersion: "2.0.0",
@@ -241,7 +255,7 @@ async function main() {
     create: {
       tradingAccountId: demoAccount.id,
       status: "PAIRED",
-      deviceSecretEnc: encryptString(SAMPLE_DEVICE_SECRET),
+      deviceSecretEnc: encryptString(deviceSecret),
       pairingCodeHash: hashPairingCode("SAMPLE-USED"),
       eaVersion: "2.0.0",
       linkVersion: "2.0.0",
@@ -499,7 +513,6 @@ async function main() {
   });
 
   console.log("Seeded sample admin and three subscribers.");
-  console.log("Sample admin TOTP secret (base32, not a production secret):", SAMPLE_TOTP_SECRET);
 }
 
 main()

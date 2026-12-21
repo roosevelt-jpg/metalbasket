@@ -1,7 +1,11 @@
+import type { ServerOptions as HttpsServerOptions } from "node:https";
 import Fastify, { type FastifyInstance } from "fastify";
 import { registerAgentRoutes } from "./routes.js";
 
-export function createOrchestratorApp(options?: { logger?: boolean }): FastifyInstance {
+export function createOrchestratorApp(options?: {
+  logger?: boolean;
+  https?: HttpsServerOptions;
+}): FastifyInstance {
   const app = Fastify({
     logger: options?.logger
       ? {
@@ -14,6 +18,7 @@ export function createOrchestratorApp(options?: { logger?: boolean }): FastifyIn
           ],
         }
       : false,
+    ...(options?.https ? { https: options.https } : {}),
   });
 
   app.get("/healthz", async () => ({

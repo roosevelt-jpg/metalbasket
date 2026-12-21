@@ -29,7 +29,7 @@ The seed creates one admin and three subscribers, plus demo telemetry. The dashb
 
 | Email | Role | State |
 | --- | --- | --- |
-| admin@metalbasket.example | Admin | TOTP enabled. Sample secret `JBSWY3DPEHPK3PXP` (base32, not a production secret) |
+| admin@metalbasket.example | Admin | TOTP enabled. Secret comes from `SEED_ADMIN_TOTP_SECRET` in local `.env` (copy `.env.example`; dummy placeholders only) |
 | onboarding@metalbasket.example | User | Consented, no MT5 account yet |
 | pending@metalbasket.example | User | MT5 login submitted, waiting for verification |
 | demo@metalbasket.example | User | Verified demo account `51234567` with sample telemetry |

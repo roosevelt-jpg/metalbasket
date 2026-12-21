@@ -9,10 +9,10 @@ describe("encryption at rest", () => {
     process.env.APP_ENCRYPTION_KEY_ID = process.env.APP_ENCRYPTION_KEY_ID ?? "dev-1";
     const material = loadEncryptionKey();
     expect(material.key.byteLength).toBe(32);
-    const payload = encryptString("sample-device-secret-not-for-production");
+    const payload = encryptString("fixture-device-secret");
     expect(payload.startsWith(`${material.id}.`)).toBe(true);
     expect(payload.split(".")).toHaveLength(4);
-    expect(decryptString(payload)).toBe("sample-device-secret-not-for-production");
+    expect(decryptString(payload)).toBe("fixture-device-secret");
   });
 
   it("hashes pairing codes without keeping the plaintext form", () => {

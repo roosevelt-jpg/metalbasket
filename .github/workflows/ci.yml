@@ -50,6 +50,9 @@ jobs:
       HOSTED_PLAN_ENABLED: "false"
       REFERRAL_GATE_ENABLED: "true"
       PAID_ACCESS_ENABLED: "true"
+      SEED_ADMIN_TOTP_SECRET: JBSWY3DPEHPK3PXP
+      SEED_DEVICE_SECRET: dev-only-device-secret-not-for-production
+      ORCHESTRATOR_AGENT_TOKEN: ci-only-agent-token-not-for-production
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

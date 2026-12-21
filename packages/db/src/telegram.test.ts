@@ -193,14 +193,16 @@ describe("telegram + daily pnl calendar", () => {
     expect(calendar.sampleData).toBe(true);
   });
 
-  it("accepts webhook secret when unset or matching", () => {
+  it("rejects webhook calls when the secret is unset, dummy, or mismatched", () => {
     const prev = process.env.TELEGRAM_WEBHOOK_SECRET;
     delete process.env.TELEGRAM_WEBHOOK_SECRET;
-    expect(verifyTelegramWebhookSecret(null)).toBe(true);
+    expect(verifyTelegramWebhookSecret(null)).toBe(false);
+    expect(verifyTelegramWebhookSecret("anything")).toBe(false);
     process.env.TELEGRAM_WEBHOOK_SECRET = "dummy";
-    expect(verifyTelegramWebhookSecret("anything")).toBe(true);
+    expect(verifyTelegramWebhookSecret("anything")).toBe(false);
     process.env.TELEGRAM_WEBHOOK_SECRET = "prod-secret-value";
     expect(verifyTelegramWebhookSecret(null)).toBe(false);
+    expect(verifyTelegramWebhookSecret("wrong-secret")).toBe(false);
     expect(verifyTelegramWebhookSecret("prod-secret-value")).toBe(true);
     if (prev === undefined) delete process.env.TELEGRAM_WEBHOOK_SECRET;
     else process.env.TELEGRAM_WEBHOOK_SECRET = prev;

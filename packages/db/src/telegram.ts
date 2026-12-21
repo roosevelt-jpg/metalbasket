@@ -466,10 +466,10 @@ export async function handleTelegramUpdate(update: {
   return { handled: true as const, linked: true, userId: result.userId };
 }
 
-/** Webhook secret comparison (optional). */
+/** Webhook secret comparison. Missing or dummy secrets fail closed. */
 export function verifyTelegramWebhookSecret(header: string | null): boolean {
   const expected = process.env.TELEGRAM_WEBHOOK_SECRET ?? "";
-  if (!expected || expected.includes("dummy")) return true;
+  if (!expected || expected.includes("dummy")) return false;
   if (!header) return false;
   const left = createHash("sha256").update(header).digest();
   const right = createHash("sha256").update(expected).digest();
