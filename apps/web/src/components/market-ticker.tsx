@@ -44,7 +44,7 @@ function latestUpdatedAt(quotes: Quote[]) {
 
 export function MarketTicker({ compact = false }: { compact?: boolean }) {
   const [payload, setPayload] = useState<Payload | null>(null);
-  const [previous, setPrevious] = useState<Record<string, number>>({});
+  const [moves, setMoves] = useState<Record<string, "up" | "down">>({});
   const [failed, setFailed] = useState(false);
   const payloadRef = useRef<Payload | null>(null);
 
@@ -58,9 +58,15 @@ export function MarketTicker({ compact = false }: { compact?: boolean }) {
         if (cancelled) return;
         const current = payloadRef.current;
         if (current) {
-          const nextPrevious: Record<string, number> = {};
-          for (const quote of current.quotes) nextPrevious[quote.symbol] = quote.price;
-          setPrevious(nextPrevious);
+          setMoves((existing) => {
+            const next = { ...existing };
+            for (const quote of body.quotes) {
+              const before = current.quotes.find((item) => item.symbol === quote.symbol)?.price;
+              if (before == null || before === quote.price) continue;
+              next[quote.symbol] = quote.price > before ? "up" : "down";
+            }
+            return next;
+          });
         }
         payloadRef.current = body;
         setPayload(body);
@@ -92,8 +98,7 @@ export function MarketTicker({ compact = false }: { compact?: boolean }) {
           Live spot
         </p>
         {payload?.quotes.map((quote) => {
-          const before = previous[quote.symbol];
-          const direction = before == null || before === quote.price ? "flat" : quote.price > before ? "up" : "down";
+          const direction = moves[quote.symbol] ?? "flat";
           return (
             <p key={quote.symbol} className="text-sm">
               <span className="text-[var(--text-muted)]">{quote.name} </span>
