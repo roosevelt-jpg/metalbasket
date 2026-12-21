@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { sendMagicLink } from "@/server/auth-actions";
 
-export function VerifyPanel({ email }: { email: string }) {
+export function VerifyPanel({ email, consoleMail }: { email: string; consoleMail: boolean }) {
   const [seconds, setSeconds] = useState(60);
   const [message, setMessage] = useState("");
 
@@ -18,8 +18,10 @@ export function VerifyPanel({ email }: { email: string }) {
     <section className="w-full rounded-[10px] border border-[var(--border)] bg-[var(--surface)] p-6">
       <h1 className="text-xl font-semibold">Check your email</h1>
       <p className="mt-3 text-sm text-[var(--text-muted)]">
-        We sent a sign-in link to <span className="text-[var(--text)]">{email}</span>. With the console mail
-        transport, the link is printed in the web server log.
+        We sent a sign-in link to <span className="text-[var(--text)]">{email}</span>.
+        {consoleMail
+          ? " With the console mail transport, the link is printed in the web server log."
+          : " Open that email and follow the link to finish signing in."}
       </p>
       <button
         type="button"

@@ -5,6 +5,7 @@ import NextAuth from "next-auth";
 import Google from "next-auth/providers/google";
 import Nodemailer from "next-auth/providers/nodemailer";
 import { authConfig } from "./auth.config";
+import { mailFrom, sendSignInEmail } from "./server/mail";
 
 export function googleSignInConfigured(): boolean {
   const id = process.env.GOOGLE_CLIENT_ID ?? "";
@@ -13,33 +14,12 @@ export function googleSignInConfigured(): boolean {
 }
 
 async function sendVerificationRequest(params: { identifier: string; url: string }) {
-  const apiKey = process.env.RESEND_API_KEY ?? "";
-  const useConsole = process.env.EMAIL_TRANSPORT === "console" || apiKey.includes("dummy") || apiKey.length === 0;
-  if (useConsole) {
-    console.info(`[metalbasket] sign-in link for ${params.identifier}: ${params.url}`);
-    return;
-  }
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      from: process.env.EMAIL_FROM,
-      to: params.identifier,
-      subject: "Your MetalBasket sign-in link",
-      text: `Sign in to MetalBasket:\n${params.url}\n\nThis link expires soon. If you did not ask for it, ignore this email.`,
-    }),
-  });
-  if (!response.ok) {
-    throw new Error(`Email provider returned ${response.status}`);
-  }
+  await sendSignInEmail(params);
 }
 
 const providers = [
   Nodemailer({
-    from: process.env.EMAIL_FROM ?? "MetalBasket <noreply@example.com>",
+    from: mailFrom(),
     server: { jsonTransport: true },
     sendVerificationRequest,
   }),

@@ -42,6 +42,7 @@ SPEC: Windows Server 2022, ~8 vCPU / 32 GB / 256 GB SSD, region with **lowest MT
 | Service | Sign up | Env / setting | Used for |
 | --- | --- | --- | --- |
 | **Stripe** | [dashboard.stripe.com](https://dashboard.stripe.com) — request approval for this product category first | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`, AppSetting `STRIPE_PRICE_ID` / later `STRIPE_HOSTING_PRICE_ID` | One-time access fee Checkout; later hosting subscriptions |
+| **Gmail SMTP** (temporary) | Gmail account with 2-Step Verification and an app password | `EMAIL_TRANSPORT=smtp`, `SMTP_USER`, `SMTP_PASS`; host defaults to `smtp.gmail.com:587` | Magic-link email until Resend is set |
 | **Resend** | [resend.com](https://resend.com) | `RESEND_API_KEY`, `EMAIL_FROM`; set `EMAIL_TRANSPORT=resend` | Magic-link + transactional email |
 | **Google OAuth** | [Google Cloud Console](https://console.cloud.google.com/) OAuth client | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | “Continue with Google” |
 | **Auth secret** | Generate yourself (32+ chars) | `AUTH_SECRET`, `AUTH_URL` | Auth.js sessions |
