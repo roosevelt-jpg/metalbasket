@@ -22,6 +22,10 @@ body {
   a:hover {
     text-decoration: underline;
   }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
