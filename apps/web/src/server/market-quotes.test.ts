@@ -38,4 +38,28 @@ describe("market quotes", () => {
     const result = await loadMarketQuotes(fetcher, Date.parse("2026-12-21T17:21:00Z"));
     expect(result.quotes.map((quote) => quote.symbol)).toEqual(["XAUUSD", "XAGUSD"]);
   });
+
+  it("fetches again after the short cache window", async () => {
+    clearMarketQuoteCache();
+    let calls = 0;
+    const fetcher: typeof fetch = async (input) => {
+      calls += 1;
+      const metal = String(input).endsWith("/XAU") ? "XAU" : "XAG";
+      return new Response(
+        JSON.stringify({
+          symbol: metal,
+          price: metal === "XAU" ? 3600 + calls : 42,
+          currency: "USD",
+          updatedAt: "2026-12-21T17:20:34Z",
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    };
+    const start = Date.parse("2026-12-21T17:21:00Z");
+    await loadMarketQuotes(fetcher, start);
+    await loadMarketQuotes(fetcher, start + 1_000);
+    expect(calls).toBe(2);
+    await loadMarketQuotes(fetcher, start + 5_000);
+    expect(calls).toBe(4);
+  });
 });

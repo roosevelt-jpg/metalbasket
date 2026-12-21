@@ -17,7 +17,7 @@ const FEEDS = [
   { symbol: "XAGUSD", name: "Silver", metal: "XAG" },
 ] as const;
 
-const CACHE_MS = 15_000;
+const CACHE_MS = 4_000;
 
 let cache: { at: number; value: MarketQuotes } | null = null;
 
