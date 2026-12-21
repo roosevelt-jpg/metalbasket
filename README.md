@@ -34,4 +34,4 @@ The seed creates one admin and three subscribers, plus demo telemetry. The dashb
 | pending@metalbasket.example | User | MT5 login submitted, waiting for verification |
 | demo@metalbasket.example | User | Verified demo account `51234567` with sample telemetry |
 
-Sign-in uses a magic link. With `EMAIL_TRANSPORT=console` the link is printed in the web server log. Google sign-in is wired, and it needs a real client id before it can complete.
+Sign-in uses a magic link. With `EMAIL_TRANSPORT=console` the link is printed in the web server log. `EMAIL_TRANSPORT=smtp` sends the link through SMTP, defaulting to Gmail at `smtp.gmail.com:587` with `SMTP_USER` and a Gmail app password in `SMTP_PASS`. Google sign-in is wired, and it needs a real client id before it can complete.
