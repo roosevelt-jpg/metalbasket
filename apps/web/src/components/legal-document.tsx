@@ -11,11 +11,18 @@ export async function LegalDocument({ name }: { name: "terms" | "privacy" | "ris
     .filter((block) => block.startsWith("## "))
     .map((block) => block.replace(/^## /, ""));
   return (
-    <div className="min-h-screen bg-[var(--bg)]">
+    <div className="flex min-h-screen flex-col bg-[var(--bg)]">
       <PublicHeader />
-      <main className="mx-auto grid max-w-[1120px] gap-12 px-5 py-14 sm:px-8 lg:grid-cols-[minmax(0,1fr)_220px]">
+      <main className="mx-auto grid max-w-[1120px] flex-1 gap-12 px-5 py-14 sm:px-8 lg:grid-cols-[minmax(0,1fr)_220px]">
+        <details className="lg:hidden">
+          <summary className="cursor-pointer text-sm text-[var(--text)]">On this page</summary>
+          {headings.map((title) => (
+            <a key={title} className="mt-2 block text-sm text-[var(--text-muted)]" href={`#${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}>
+              {title}
+            </a>
+          ))}
+        </details>
         <article className="max-w-3xl">
-          <p className="text-xs text-[var(--text-muted)]">Version {version}. This is the version stored on consent records.</p>
           {blocks.map((block) => {
             if (block.startsWith("# ")) return <h1 key={block} className="mt-4 text-4xl font-semibold tracking-tight">{block.slice(2)}</h1>;
             if (block.startsWith("## ")) {
@@ -36,14 +43,6 @@ export async function LegalDocument({ name }: { name: "terms" | "privacy" | "ris
             ))}
           </div>
         </nav>
-        <details className="lg:hidden">
-          <summary className="cursor-pointer text-sm">On this page</summary>
-          {headings.map((title) => (
-            <a key={title} className="mt-2 block text-sm" href={`#${title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}>
-              {title}
-            </a>
-          ))}
-        </details>
       </main>
       <PublicFooter />
     </div>

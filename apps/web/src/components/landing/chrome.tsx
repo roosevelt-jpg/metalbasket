@@ -1,9 +1,8 @@
 "use client";
 
-import { Button } from "@metalbasket/ui";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 export function Logo({ className }: { className?: string }) {
   return (
@@ -23,20 +22,13 @@ export function StartButton({
   className?: string;
   href?: string;
 }) {
-  const router = useRouter();
-  const [loading, setLoading] = useState(false);
   return (
-    <Button
-      type="button"
-      className={className}
-      loading={loading}
-      onClick={() => {
-        setLoading(true);
-        router.push(href);
-      }}
+    <Link
+      href={href}
+      className={`inline-flex items-center justify-center rounded-md bg-[var(--primary)] px-5 text-[15px] font-medium text-[var(--on-primary)] no-underline hover:no-underline hover:brightness-110 ${className ?? "min-h-11"}`}
     >
       {children}
-    </Button>
+    </Link>
   );
 }
 
@@ -51,10 +43,10 @@ export function PublicHeader({ sectionLinks = false }: { sectionLinks?: boolean 
           MetalBasket
         </Link>
         <nav className="hidden flex-1 items-center gap-7 text-[13px] text-[var(--text-muted)] lg:flex" aria-label="Primary">
-          <a href={how} className="no-underline hover:text-[var(--text)]">
+          <a href={how} className="text-[var(--text-muted)] no-underline hover:text-[var(--text)]">
             How it works
           </a>
-          <a href={safety} className="no-underline hover:text-[var(--text)]">
+          <a href={safety} className="text-[var(--text-muted)] no-underline hover:text-[var(--text)]">
             Safety
           </a>
           <Link href="/faq" className="text-[var(--text-muted)] no-underline hover:text-[var(--text)]">
@@ -107,6 +99,57 @@ export function PublicFooter({ risk }: { risk?: string }) {
 
 export function MobileNav({ how, safety }: { how: string; safety: string }) {
   const [open, setOpen] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [open]);
+
+  const menu =
+    open && mounted
+      ? createPortal(
+          <div className="fixed inset-0 z-50 bg-[var(--bg)] px-5 py-4 lg:hidden">
+            <div className="flex h-12 items-center justify-between">
+              <span className="flex items-center gap-2.5 text-[15px] font-semibold text-[var(--text)]">
+                <Logo />
+                MetalBasket
+              </span>
+              <button
+                type="button"
+                aria-label="Close menu"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center text-[var(--text)]"
+                onClick={() => setOpen(false)}
+              >
+                <CloseIcon />
+              </button>
+            </div>
+            <nav className="mt-8 flex flex-col gap-1 text-[17px]" aria-label="Primary">
+              <a href={how} className="py-3 text-[var(--text)] no-underline" onClick={() => setOpen(false)}>
+                How it works
+              </a>
+              <a href={safety} className="py-3 text-[var(--text)] no-underline" onClick={() => setOpen(false)}>
+                Safety
+              </a>
+              <Link href="/faq" className="py-3 text-[var(--text)] no-underline" onClick={() => setOpen(false)}>
+                FAQ
+              </Link>
+              <Link href="/login" className="py-3 text-[var(--text)] no-underline">
+                Sign in
+              </Link>
+              <div className="pt-4">
+                <StartButton className="w-full">Get started free</StartButton>
+              </div>
+            </nav>
+          </div>,
+          document.body,
+        )
+      : null;
+
   return (
     <div className="lg:hidden">
       <button
@@ -118,41 +161,7 @@ export function MobileNav({ how, safety }: { how: string; safety: string }) {
       >
         <MenuIcon />
       </button>
-      {open ? (
-        <div className="fixed inset-0 z-40 bg-[var(--bg)] px-5 py-4">
-          <div className="flex h-12 items-center justify-between">
-            <span className="flex items-center gap-2.5 text-[15px] font-semibold">
-              <Logo />
-              MetalBasket
-            </span>
-            <button
-              type="button"
-              aria-label="Close menu"
-              className="inline-flex min-h-11 min-w-11 items-center justify-center"
-              onClick={() => setOpen(false)}
-            >
-              <CloseIcon />
-            </button>
-          </div>
-          <nav className="mt-8 flex flex-col gap-1 text-[17px]" aria-label="Primary">
-            <a href={how} className="py-3 text-[var(--text)] no-underline" onClick={() => setOpen(false)}>
-              How it works
-            </a>
-            <a href={safety} className="py-3 text-[var(--text)] no-underline" onClick={() => setOpen(false)}>
-              Safety
-            </a>
-            <Link href="/faq" className="py-3 text-[var(--text)] no-underline">
-              FAQ
-            </Link>
-            <Link href="/login" className="py-3 text-[var(--text)] no-underline">
-              Sign in
-            </Link>
-            <div className="pt-4">
-              <StartButton className="w-full">Get started free</StartButton>
-            </div>
-          </nav>
-        </div>
-      ) : null}
+      {menu}
     </div>
   );
 }

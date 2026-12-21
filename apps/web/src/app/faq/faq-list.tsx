@@ -25,6 +25,7 @@ export function FaqList() {
           type="search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search questions"
           className="mt-2 w-full rounded-md border border-[var(--border)] bg-transparent px-3 py-3 text-[var(--text)]"
         />
       </label>

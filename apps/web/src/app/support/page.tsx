@@ -6,9 +6,10 @@ export const metadata: Metadata = { title: "Contact" };
 
 export default function SupportPage() {
   return (
-    <div className="min-h-screen bg-[var(--bg)]">
+    <div className="flex min-h-screen flex-col bg-[var(--bg)]">
       <PublicHeader />
-      <main className="mx-auto max-w-[640px] px-5 py-16 sm:px-8">
+      <main className="mx-auto w-full max-w-[1120px] flex-1 px-5 py-16 sm:px-8">
+        <div className="max-w-[640px]">
         <h1 className="text-4xl font-semibold tracking-tight">Contact</h1>
         <p className="mt-5 text-[15px] leading-7 text-[var(--text-muted)]">
           Sign in to open a support ticket. Do not send an MT5 password. Company details are a placeholder until counsel and the operator fill them in: [COMPANY NAME], [REGISTERED ADDRESS].
@@ -21,6 +22,7 @@ export default function SupportPage() {
           <span className="px-2">·</span>
           <Link href="/faq">FAQ</Link>
         </p>
+        </div>
       </main>
       <PublicFooter />
     </div>
