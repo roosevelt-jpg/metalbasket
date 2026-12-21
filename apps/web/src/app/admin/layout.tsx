@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import { AppShell, Banner } from "@metalbasket/ui";
 import { prisma } from "@metalbasket/db";
 import { redirect } from "next/navigation";
+import { MarketTicker } from "@/components/market-ticker";
 
 const items = [
   { href: "/admin", label: "Overview" },
@@ -33,6 +34,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       {fleet?.killSwitchActive ? (
         <Banner tone="critical">Kill switch is on. New entries are paused for every terminal. Open positions keep their stops.</Banner>
       ) : null}
+      <MarketTicker compact />
       {children}
     </AppShell>
   );

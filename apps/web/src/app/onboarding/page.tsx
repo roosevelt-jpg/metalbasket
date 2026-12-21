@@ -48,7 +48,7 @@ export default async function OnboardingPage({
       title={step.title}
       labels={step.labels}
       index={step.index}
-      referralUrl={referral?.referralUrl ?? "https://example.com/pu-prime-referral"}
+      referralUrl={referral?.referralUrl ?? "https://puvip.co/la-partners/xr5YhE1s"}
       disclosure={referral?.disclosureText ?? "We receive a rebate from PU Prime based on your trading volume."}
       instructions={referral?.instructionsMarkdown ?? "Open the referral link, then come back and submit the MT5 login."}
       priceUsd={checkout.priceUsd}

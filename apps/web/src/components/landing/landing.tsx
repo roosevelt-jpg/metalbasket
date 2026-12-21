@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FAQ } from "@/content/faq";
+import { MarketTicker } from "@/components/market-ticker";
 import { PublicFooter, PublicHeader, StartButton, StickyStart } from "./chrome";
 
 const RISK =
@@ -10,6 +11,7 @@ export function Landing({ priceUsd }: { priceUsd: number }) {
   return (
     <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
       <PublicHeader sectionLinks />
+      <MarketTicker />
 
       <section id="hero" className="mx-auto grid max-w-[1120px] items-center gap-12 px-5 pb-20 pt-16 sm:px-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] lg:gap-16 lg:pt-24">
         <div>

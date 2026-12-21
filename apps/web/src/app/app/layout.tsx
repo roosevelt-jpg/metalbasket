@@ -2,6 +2,7 @@ import { auth } from "@/auth";
 import { AppShell, Banner } from "@metalbasket/ui";
 import { detectOfflineAccounts, prisma } from "@metalbasket/db";
 import { redirect } from "next/navigation";
+import { MarketTicker } from "@/components/market-ticker";
 
 const items = [
   { href: "/app", label: "Overview" },
@@ -40,6 +41,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {row.title}. {row.body}
         </Banner>
       ))}
+      <MarketTicker compact />
       {children}
     </AppShell>
   );

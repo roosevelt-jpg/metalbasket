@@ -205,7 +205,7 @@ export async function saveAppSetting(input: {
   return saved;
 }
 
-const REFERRAL_HOSTS = ["puprime.com", "pu-prime.com", "example.com"];
+const REFERRAL_HOSTS = ["puprime.com", "pu-prime.com", "puprime.partners", "puvip.co", "example.com"];
 
 export async function saveReferral(input: {
   actorId: string;

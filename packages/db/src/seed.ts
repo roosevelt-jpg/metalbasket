@@ -102,12 +102,12 @@ async function main() {
     await recordConsents(user.id);
   }
 
-  await prisma.referralConfig.deleteMany({ where: { ibCode: "SAMPLE-IB" } });
+  await prisma.referralConfig.deleteMany({ where: { ibCode: { in: ["SAMPLE-IB", "xr5YhE1s"] } } });
   await prisma.referralConfig.create({
     data: {
       broker: "PU_PRIME",
-      referralUrl: "https://example.com/pu-prime-referral",
-      ibCode: "SAMPLE-IB",
+      referralUrl: "https://puvip.co/la-partners/xr5YhE1s",
+      ibCode: "xr5YhE1s",
       disclosureText: disclosure,
       instructionsMarkdown:
         "This is sample onboarding copy. Open a PU Prime account with the referral link, then come back and submit the MT5 login from the broker email. Use a demo account while you learn the bot.",
