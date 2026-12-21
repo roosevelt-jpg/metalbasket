@@ -43,6 +43,7 @@ export default async function OnboardingPage({
 
   return (
     <OnboardingFlow
+      key={`${step.id}:${choice ?? "none"}`}
       stepId={step.id}
       title={step.title}
       labels={step.labels}

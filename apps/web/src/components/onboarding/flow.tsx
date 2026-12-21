@@ -2,7 +2,7 @@
 
 import { Stepper } from "@metalbasket/ui";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   generatePairingCode,
   logReferralClick,
@@ -55,6 +55,11 @@ export function OnboardingFlow({
   activated?: boolean;
 }) {
   const [phase, setPhase] = useState(stepId);
+  // Choosing a path only changes the query string. Keep the visible step in
+  // sync, otherwise the heading updates and the old access cards stay put.
+  useEffect(() => {
+    setPhase(stepId);
+  }, [stepId]);
   const [error, setError] = useState<string | null>(null);
   const [check, setCheck] = useState<string | null>(null);
   const [code, setCode] = useState<string | null>(null);

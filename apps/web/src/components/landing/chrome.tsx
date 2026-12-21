@@ -85,7 +85,7 @@ export function PublicFooter({ risk }: { risk?: string }) {
           <Link href="/support" className="text-[var(--text-muted)] no-underline hover:text-[var(--text)]">
             Contact
           </Link>
-          <span className="sm:ml-auto">[COMPANY NAME] · [REGISTERED ADDRESS]</span>
+          <span className="sm:ml-auto">MetalBasket · Dubai, UAE</span>
         </div>
         {risk ? (
           <p className="text-xs text-[var(--text-muted)]">
