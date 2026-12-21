@@ -15,6 +15,7 @@
 #include <MetalBasket/Signals.mqh>
 #include <MetalBasket/PnL.mqh>
 #include <MetalBasket/NewsFeed.mqh>
+#include <MetalBasket/RefPrice.mqh>
 
 void OnStart()
 {
@@ -50,6 +51,10 @@ void OnStart()
    MbCalendarDefaults(cal);
    const MbNewsFeedResult off = MbResolveNewsForFilter(false, TimeGMT(), cal, true, 24);
    if(!off.ok || off.newsGmt != 0) { Print("FAIL news filter off"); failed++; }
+
+   const string sampleRef = "{\"sample\":true,\"quotes\":{\"XAUUSD\":{\"bid\":2650.10,\"ask\":2650.40}}}";
+   const MbRefQuote parsed = MbParseReferenceQuote(sampleRef, "XAUUSD");
+   if(!parsed.ok || !parsed.sample || MathAbs(parsed.mid - 2650.25) > 1e-6) { Print("FAIL sample reference parse"); failed++; }
 
    Print("MetalBasket unit script checks finished. failed=", failed,
          " (full suite: pnpm --filter @metalbasket/mql5 test)");

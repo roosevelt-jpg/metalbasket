@@ -1,0 +1,24 @@
+{
+  "sample": true,
+  "label": "Sample · not a live Forex Factory calendar",
+  "events": [
+    {
+      "title": "Non-Farm Employment Change",
+      "country": "USD",
+      "impact": "High",
+      "date": "2026-12-10T15:00:00Z"
+    },
+    {
+      "title": "CPI m/m",
+      "country": "USD",
+      "impact": "High",
+      "date": "2026-12-11T13:30:00Z"
+    },
+    {
+      "title": "German Factory Orders",
+      "country": "EUR",
+      "impact": "High",
+      "date": "2026-12-10T07:00:00Z"
+    }
+  ]
+}

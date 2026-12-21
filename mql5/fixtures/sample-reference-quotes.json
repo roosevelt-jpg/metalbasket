@@ -1,0 +1,21 @@
+{
+  "sample": true,
+  "label": "Sample · not a live reference feed",
+  "note": "Hypothetical Oanda-style quotes for sim and local demo only. Do not treat as a market price.",
+  "quotes": {
+    "XAUUSD": { "bid": 2650.10, "ask": 2650.40 },
+    "XAGUSD": { "bid": 30.510, "ask": 30.540 }
+  },
+  "prices": [
+    {
+      "instrument": "XAU_USD",
+      "bids": [{ "price": "2650.10" }],
+      "asks": [{ "price": "2650.40" }]
+    },
+    {
+      "instrument": "XAG_USD",
+      "bids": [{ "price": "30.510" }],
+      "asks": [{ "price": "30.540" }]
+    }
+  ]
+}

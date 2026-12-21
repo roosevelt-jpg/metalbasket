@@ -16,5 +16,9 @@ describe("session 18 launch docs", () => {
     expect(forward).toMatch(/Sample · not live demo|Sample · Hypothetical/i);
     expect(forward).toMatch(/Blocked.*MetaEditor|MetaEditor compile/i);
     expect(existsSync(resolve(root, "docs/A11Y.md"))).toBe(true);
+    expect(existsSync(resolve(root, "docs/SAFETY_GATES.md"))).toBe(true);
+    const gates = readFileSync(resolve(root, "docs/SAFETY_GATES.md"), "utf8");
+    expect(gates).toMatch(/do not prevent losses/i);
+    expect(gates).toMatch(/Sample · not a live/);
   });
 });

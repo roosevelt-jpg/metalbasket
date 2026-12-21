@@ -38,6 +38,7 @@ Engineering scaffolding for SPEC sessions **1–22** is on `main`. Buy guide: **
 | Full axe CI on key pages | Done (`pnpm --filter @metalbasket/web test:a11y`; shells + support form labels) |
 | Sentry event redaction (beforeSend + shared scrubber) | Done (`packages/shared` `scrubSentryEvent`; web/ingest wired). Live DSN still ops. |
 | Kill-switch ack event (sim + EA inbox) | Done (`KILL_SWITCH_APPLIED` in sim + MetalBasket inbox). Live terminal confirm still open. |
+| Reference-price pause + news pause | Done (`RefPrice.mqh`, NewsFeed MT5 + Forex Factory JSON). Live feed confirm still open. `docs/SAFETY_GATES.md` |
 
 ## Still partial
 

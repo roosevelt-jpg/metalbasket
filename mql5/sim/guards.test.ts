@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { accountPreset, goldPreset } from "./core.js";
 import {
@@ -6,12 +9,15 @@ import {
   computeBasketVolume,
   defaultWeights,
   entryLatency,
+  evaluateReferenceGate,
   guardAllowsEntries,
   guardEvaluate,
   guardInit,
   guardRequiresCloseAll,
   guardResetHalt,
   latencyP95,
+  parseForexFactoryJson,
+  parseReferenceQuoteJson,
   scoreVolatility,
   scoreVolume,
   sessionAllowsEntries,
@@ -22,6 +28,8 @@ import {
   resolveNewsForFilter,
   weightsValid,
 } from "./guards.js";
+
+const fixtures = join(dirname(fileURLToPath(import.meta.url)), "..", "fixtures");
 
 const account = accountPreset("conservative");
 
@@ -329,5 +337,73 @@ describe("USD news feed", () => {
     });
     expect(off.ok).toBe(true);
     expect(off.newsMs).toBeNull();
+  });
+
+  it("uses a labelled sample Forex Factory calendar when the MT5 feed is down", () => {
+    const raw = readFileSync(join(fixtures, "sample-forexfactory-calendar.json"), "utf8");
+    const parsed = parseForexFactoryJson(raw);
+    expect(parsed.sample).toBe(true);
+    expect(raw).toMatch(/Sample · not a live Forex Factory calendar/);
+
+    const merged = resolveNewsForFilter({
+      useNewsFilter: true,
+      nowMs: Date.parse("2026-12-10T14:45:00Z"),
+      events: [],
+      feedAvailable: false,
+      forexFactoryEvents: parsed.events,
+      forexFactoryAvailable: true,
+    });
+    expect(merged.ok).toBe(true);
+    expect(merged.newsMs).toBe(Date.parse("2026-12-10T15:00:00Z"));
+    expect(sessionAllowsEntriesForMetal("XAU", Date.parse("2026-12-10T14:45:00Z"), merged.newsMs).reason).toBe(
+      "NEWS_BLACKOUT",
+    );
+  });
+});
+
+describe("Reference-price pause", () => {
+  it("blocks entries on drift and fail-closes live when the feed is missing", () => {
+    const raw = readFileSync(join(fixtures, "sample-reference-quotes.json"), "utf8");
+    expect(raw).toMatch(/Sample · not a live reference feed/);
+    const gold = parseReferenceQuoteJson(raw, "XAUUSD");
+    expect(gold?.sample).toBe(true);
+    expect(gold?.mid).toBeCloseTo(2650.25, 5);
+
+    const drifted = evaluateReferenceGate({
+      enabled: true,
+      liveAccount: true,
+      brokerMid: 2653.00,
+      reference: gold,
+      maxDriftPrice: 1.5,
+    });
+    expect(drifted.allowEntries).toBe(false);
+    expect(drifted.reason).toBe("REF_PRICE_DRIFT");
+
+    const aligned = evaluateReferenceGate({
+      enabled: true,
+      liveAccount: true,
+      brokerMid: 2650.40,
+      reference: gold,
+      maxDriftPrice: 1.5,
+    });
+    expect(aligned.allowEntries).toBe(true);
+
+    const liveMissing = evaluateReferenceGate({
+      enabled: true,
+      liveAccount: true,
+      brokerMid: 2650.25,
+      reference: null,
+      maxDriftPrice: 1.5,
+    });
+    expect(liveMissing.reason).toBe("REF_PRICE_FEED");
+
+    const demoMissing = evaluateReferenceGate({
+      enabled: true,
+      liveAccount: false,
+      brokerMid: 2650.25,
+      reference: null,
+      maxDriftPrice: 1.5,
+    });
+    expect(demoMissing.allowEntries).toBe(true);
   });
 });

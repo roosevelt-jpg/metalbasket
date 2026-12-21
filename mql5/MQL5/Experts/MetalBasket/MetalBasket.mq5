@@ -29,6 +29,7 @@
 #include <MetalBasket/Volatility.mqh>
 #include <MetalBasket/PnL.mqh>
 #include <MetalBasket/NewsFeed.mqh>
+#include <MetalBasket/RefPrice.mqh>
 
 input long   MagicBase            = 920001;
 input string Profile              = "conservative"; // conservative|balanced|aggressive|volatile
@@ -43,7 +44,15 @@ input bool   AllowLiveTrading     = false;
 input long   ConfirmLiveAccount   = 0;
 input ENUM_MB_ENTRY_MODE EntryMode = MB_ENTRY_BAR_CLOSE;
 input ENUM_MB_CONFIDENCE ConfidenceSizing = MB_CONFIDENCE_ON;
-input bool   UseNewsFilter = true;          // high-impact USD calendar; fail closed on live feed errors
+input bool   UseNewsFilter = true;          // high-impact USD (MT5 calendar + optional Forex Factory JSON)
+input string NewsCalendarFile = "";         // Common/Files path to Forex Factory-style JSON
+input string NewsCalendarUrl = "";          // optional Forex Factory-style JSON URL (allow in WebRequest)
+input bool   UseReferencePriceGate = true;  // block entries if broker drifts from the reference quote
+input string ReferenceFeedFile = "MetalBasket\\feeds\\reference.json"; // Common/Files Oanda-style JSON
+input string ReferenceFeedUrl = "";         // optional Oanda-style JSON URL (allow in WebRequest; no secrets in repo)
+input double GoldMaxDriftPrice = 1.50;      // gold mid drift in price units; 0 disables the drift check
+input double SilverMaxDriftPrice = 0.08;    // silver mid drift in price units
+input int    ReferenceTimeoutMs = 4000;
 input int    NewsBeforeMinutes = 30;
 input int    NewsAfterMinutes = 30;
 input int    RolloverExcludeMinutes = 15;
@@ -178,7 +187,8 @@ void OnTimer()
 
    const datetime nowGmt = TimeGMT();
    const bool testerOrOpt = (bool)MQLInfoInteger(MQL_TESTER) || (bool)MQLInfoInteger(MQL_OPTIMIZATION);
-   const MbNewsFeedResult newsFeed = MbResolveNewsForFilter(UseNewsFilter, nowGmt, g_calendar, testerOrOpt, 72);
+   const MbNewsFeedResult newsFeed = MbResolveNewsForFilter(UseNewsFilter, nowGmt, g_calendar, testerOrOpt, 72,
+                                                            NewsCalendarFile, NewsCalendarUrl);
    g_next_news_gmt = newsFeed.newsGmt;
 
    string goldCalReason = "";
@@ -198,6 +208,33 @@ void OnTimer()
    {
       goldSessionOk = MbSessionAllowsEntriesForMetal(MB_METAL_XAU, nowGmt, g_next_news_gmt, g_calendar, goldCalReason, goldCloseOpen);
       silverSessionOk = MbSessionAllowsEntriesForMetal(MB_METAL_XAG, nowGmt, g_next_news_gmt, g_calendar, silverCalReason, silverCloseOpen);
+   }
+
+   // Reference-price pause: block new entries only. Open baskets still exit under existing rules.
+   const bool liveAccount = (AccountInfoInteger(ACCOUNT_TRADE_MODE) != ACCOUNT_TRADE_MODE_DEMO);
+   if(goldSessionOk && g_gold.enabled)
+   {
+      const MbRefGateResult goldRef = MbEvaluateReferenceGate(UseReferencePriceGate, liveAccount, testerOrOpt,
+                                                              g_gold.symbol, GoldMaxDriftPrice,
+                                                              ReferenceFeedFile, ReferenceFeedUrl, ReferenceTimeoutMs);
+      if(!goldRef.allowEntries)
+      {
+         goldSessionOk = false;
+         goldCalReason = goldRef.reason;
+         goldCloseOpen = false;
+      }
+   }
+   if(silverSessionOk && g_silver.enabled)
+   {
+      const MbRefGateResult silverRef = MbEvaluateReferenceGate(UseReferencePriceGate, liveAccount, testerOrOpt,
+                                                                g_silver.symbol, SilverMaxDriftPrice,
+                                                                ReferenceFeedFile, ReferenceFeedUrl, ReferenceTimeoutMs);
+      if(!silverRef.allowEntries)
+      {
+         silverSessionOk = false;
+         silverCalReason = silverRef.reason;
+         silverCloseOpen = false;
+      }
    }
    if((!goldSessionOk && goldCloseOpen) || (!silverSessionOk && silverCloseOpen))
    {
@@ -225,6 +262,7 @@ void OnTimer()
    {
       if(g_gold.blockReason == "WEEKEND_FLAT" || g_gold.blockReason == "ROLLOVER" || g_gold.blockReason == "NEWS_BLACKOUT" ||
          g_gold.blockReason == "NEWS_FEED" || g_gold.blockReason == "ASIA_SILVER" || g_gold.blockReason == "VOL_REGIME" ||
+         g_gold.blockReason == "REF_PRICE_DRIFT" || g_gold.blockReason == "REF_PRICE_FEED" ||
          g_gold.blockReason == "LICENSE_EXPIRED" || g_gold.blockReason == "LICENSE_MISSING")
          g_gold.blockReason = "";
    }
@@ -232,6 +270,7 @@ void OnTimer()
    {
       if(g_silver.blockReason == "WEEKEND_FLAT" || g_silver.blockReason == "ROLLOVER" || g_silver.blockReason == "NEWS_BLACKOUT" ||
          g_silver.blockReason == "NEWS_FEED" || g_silver.blockReason == "ASIA_SILVER" || g_silver.blockReason == "VOL_REGIME" ||
+         g_silver.blockReason == "REF_PRICE_DRIFT" || g_silver.blockReason == "REF_PRICE_FEED" ||
          g_silver.blockReason == "LICENSE_EXPIRED" || g_silver.blockReason == "LICENSE_MISSING")
          g_silver.blockReason = "";
    }

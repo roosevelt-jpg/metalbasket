@@ -424,12 +424,128 @@ export function resolveNewsForFilter(input: {
   cfg?: CalendarConfig;
   feedAvailable?: boolean;
   testerOrOptimize?: boolean;
+  forexFactoryEvents?: EconEvent[];
+  forexFactoryAvailable?: boolean;
 }): NewsFeedResult {
   if (!input.useNewsFilter) return { ok: true, newsMs: null, reason: "" };
   const cfg = input.cfg ?? defaultCalendar;
   const before = Math.max(cfg.NewsBeforeMinutes, cfg.SilverNewsBeforeMinutes);
   const after = Math.max(cfg.NewsAfterMinutes, cfg.SilverNewsAfterMinutes);
-  const feed = fetchHighImpactUsdNews(input.nowMs, input.events, before, after, input.feedAvailable ?? true);
-  if (!feed.ok && input.testerOrOptimize) return { ok: true, newsMs: null, reason: "" };
-  return feed;
+  const mt5 = fetchHighImpactUsdNews(input.nowMs, input.events, before, after, input.feedAvailable ?? true);
+  const ffWanted = input.forexFactoryEvents != null || input.forexFactoryAvailable === false;
+  const ff = ffWanted
+    ? fetchHighImpactUsdNews(
+        input.nowMs,
+        input.forexFactoryEvents ?? [],
+        before,
+        after,
+        input.forexFactoryAvailable ?? true,
+      )
+    : { ok: false, newsMs: null, reason: "NEWS_FEED" };
+  if (mt5.ok || ff.ok) {
+    const times = [mt5.ok ? mt5.newsMs : null, ff.ok ? ff.newsMs : null].filter((t): t is number => t != null);
+    return { ok: true, newsMs: times.length ? Math.min(...times) : null, reason: "" };
+  }
+  if (input.testerOrOptimize) return { ok: true, newsMs: null, reason: "" };
+  return { ok: false, newsMs: null, reason: "NEWS_FEED" };
+}
+
+export type ForexFactoryEvent = {
+  title?: string;
+  country?: string;
+  currency?: string;
+  impact?: string;
+  importance?: string;
+  date?: string;
+  time?: string;
+};
+
+/** Parse Forex Factory-style JSON. Sample files must set sample:true. */
+export function parseForexFactoryJson(raw: string): { sample: boolean; events: EconEvent[] } {
+  const parsed = JSON.parse(raw) as { sample?: boolean; events?: ForexFactoryEvent[] } | ForexFactoryEvent[];
+  const list = Array.isArray(parsed) ? parsed : (parsed.events ?? []);
+  const sample = !Array.isArray(parsed) && parsed.sample === true;
+  const events: EconEvent[] = [];
+  for (const row of list) {
+    const impactRaw = String(row.impact ?? row.importance ?? "").toLowerCase();
+    const importance: EconEvent["importance"] =
+      impactRaw === "high" ? "high" : impactRaw === "medium" ? "medium" : "low";
+    const currency = String(row.currency ?? row.country ?? "").toUpperCase();
+    const stamp = row.date ?? row.time;
+    if (!stamp) continue;
+    const timeMs = Date.parse(stamp);
+    if (!Number.isFinite(timeMs)) continue;
+    events.push({
+      timeMs,
+      currency: currency === "US" || currency === "USA" ? "USD" : currency,
+      importance,
+      countryCode: currency === "USD" ? "US" : currency,
+    });
+  }
+  return { sample, events };
+}
+
+export type ReferenceQuote = {
+  bid: number;
+  ask: number;
+  mid: number;
+  sample: boolean;
+};
+
+function midOf(bid: number, ask: number): number {
+  if (bid > 0 && ask > 0) return (bid + ask) / 2;
+  return bid > 0 ? bid : ask;
+}
+
+/** Parse a simple quotes map or Oanda-style prices[] payload. */
+export function parseReferenceQuoteJson(raw: string, instrument: "XAUUSD" | "XAGUSD"): ReferenceQuote | null {
+  const parsed = JSON.parse(raw) as {
+    sample?: boolean;
+    quotes?: Record<string, { bid?: number; ask?: number; mid?: number }>;
+    prices?: Array<{
+      instrument?: string;
+      bids?: Array<{ price?: string | number }>;
+      asks?: Array<{ price?: string | number }>;
+      bid?: number;
+      ask?: number;
+    }>;
+  };
+  const sample = parsed.sample === true;
+  const simple = parsed.quotes?.[instrument];
+  if (simple) {
+    const bid = Number(simple.bid ?? simple.mid ?? 0);
+    const ask = Number(simple.ask ?? simple.mid ?? 0);
+    const mid = midOf(bid, ask);
+    if (mid > 0) return { bid, ask, mid, sample };
+  }
+  const oandaId = instrument === "XAUUSD" ? "XAU_USD" : "XAG_USD";
+  const row = parsed.prices?.find((p) => p.instrument === oandaId || p.instrument === instrument);
+  if (!row) return null;
+  const bid = Number(row.bid ?? row.bids?.[0]?.price ?? 0);
+  const ask = Number(row.ask ?? row.asks?.[0]?.price ?? 0);
+  const mid = midOf(bid, ask);
+  if (mid <= 0) return null;
+  return { bid, ask, mid, sample };
+}
+
+export function evaluateReferenceGate(input: {
+  enabled: boolean;
+  liveAccount: boolean;
+  testerOrOptimize?: boolean;
+  brokerMid: number;
+  reference: ReferenceQuote | null;
+  maxDriftPrice: number;
+}): { allowEntries: boolean; reason: string; drift: number } {
+  if (!input.enabled) return { allowEntries: true, reason: "", drift: 0 };
+  if (!input.reference || input.brokerMid <= 0) {
+    if (input.liveAccount && !input.testerOrOptimize) {
+      return { allowEntries: false, reason: "REF_PRICE_FEED", drift: 0 };
+    }
+    return { allowEntries: true, reason: "", drift: 0 };
+  }
+  const drift = Math.abs(input.brokerMid - input.reference.mid);
+  if (input.maxDriftPrice > 0 && drift > input.maxDriftPrice) {
+    return { allowEntries: false, reason: "REF_PRICE_DRIFT", drift };
+  }
+  return { allowEntries: true, reason: "", drift };
 }
