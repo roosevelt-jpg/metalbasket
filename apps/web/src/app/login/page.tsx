@@ -1,4 +1,5 @@
 import { googleSignInConfigured } from "@/auth";
+import { AuthBack } from "@/components/auth-back";
 import { LoginForm } from "./login-form";
 
 export default function LoginPage({
@@ -22,7 +23,8 @@ async function LoginScreen({
       ? "Sign-in could not be completed."
       : undefined;
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-[420px] items-center px-4 py-10">
+    <main className="mx-auto flex min-h-screen w-full max-w-[420px] flex-col justify-center px-4 py-10">
+      <AuthBack />
       <LoginForm google={google} initialError={initialError} />
     </main>
   );
